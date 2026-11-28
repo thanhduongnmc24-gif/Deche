@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Đế Chế Mobile</title>
+<style>
+  :root {
+    --gold: #f0c45c;
+    --gold-dim: #b48832;
+    --panel-bg: rgba(20, 17, 13, 0.88);
+    --panel-border: rgba(212, 168, 76, 0.55);
+    --text-main: #f7ecd2;
+    --text-muted: #b8aa8c;
+    --danger: #e5484d;
+    --ok: #3fb950;
+    --blue: #388bfd;
+    --sat-l: env(safe-area-inset-left, 0px);
+    --sat-r: env(safe-area-inset-right, 0px);
+    --sat-t: env(safe-area-inset-top, 0px);
+    --sat-b: env(safe-area-inset-bottom, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141612;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    color: var(--text-main);
+    touch-action: none;
+  }
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Top Resource Bar */
+  #topBar {
+    position: fixed;
+    top: calc(6px + var(--sat-t));
+    left: calc(8px + var(--sat-l));
+    right: calc(8px + var(--sat-r));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .hud-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 4px 9px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: auto;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+  }
+  .res-item {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .res-item .ic { font-size: 13px; }
+  .res-divider {
+    width: 1px;
+    height: 14px;
+    background: rgba(240, 196, 92, 0.28);
+  }
+  .age-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: #1b1307;
+    background: linear-gradient(180deg, #f8d677, #c9922c);
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .clock-txt {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Quick Action Buttons Top-Right */
+  .qbtn {
+    position: relative;
+    background: rgba(45, 36, 24, 0.92);
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .qbtn:active { transform: scale(0.95); }
+  .qbtn.active {
+    background: linear-gradient(180deg, #d89b28, #9b6a14);
+    color: #140e05;
+    border-color: #ffe399;
+  }
+  .badge {
+    background: var(--danger);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 0 5px;
+    border-radius: 99px;
+    min-width: 16px;
+    text-align: center;
+    line-height: 15px;
+  }
+  .badge.blue { background: var(--blue); }
+
+  /* Toast Banner */
+  #toast {
+    position: fixed;
+    top: calc(46px + var(--sat-t));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(24, 18, 12, 0.92);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 5px 14px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    z-index: 30;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Placement Banner */
+  #placeBar {
+    position: fixed;
+    top: calc(46px + var(--sat-t));
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(18, 22, 16, 0.95);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 6px 12px;
+    z-index: 35;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  }
+  #placeBar.show { display: flex; }
+  #placeBar .p-label { font-size: 12px; font-weight: 700; color: var(--gold); }
+  .p-ok {
+    background: var(--ok);
+    color: #091b0d;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .p-cancel {
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  /* Bottom HUD */
+  #bottomLeft {
+    position: fixed;
+    bottom: calc(8px + var(--sat-b));
+    left: calc(8px + var(--sat-l));
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-width: calc(100vw - 185px - var(--sat-l) - var(--sat-r));
+    z-index: 20;
+    pointer-events: none;
+  }
+  #selInfo {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 9px;
+    padding: 4px 10px;
+    font-size: 11px;
+    pointer-events: auto;
+    width: fit-content;
+  }
+  #selInfo.show { display: flex; }
+  #selName { font-weight: 800; color: var(--gold); font-size: 12px; }
+  #selStats { color: var(--text-muted); }
+
+  #cmdPanel {
+    display: none;
+    flex-wrap: wrap;
+    gap: 5px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 11px;
+    padding: 6px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: auto;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  }
+  #cmdPanel.show { display: flex; }
+  .cbtn {
+    position: relative;
+    min-width: 72px;
+    background: linear-gradient(180deg, rgba(58, 46, 30, 0.95), rgba(34, 27, 18, 0.98));
+    border: 1px solid rgba(212, 168, 76, 0.45);
+    border-radius: 8px;
+    padding: 5px 7px;
+    color: var(--text-main);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+  }
+  .cbtn:active { transform: scale(0.95); }
+  .cbtn.disabled {
+    opacity: 0.42;
+    filter: grayscale(0.6);
+  }
+  .cbtn.highlight {
+    border-color: #ffe08a;
+    background: linear-gradient(180deg, rgba(128, 92, 24, 0.95), rgba(74, 52, 12, 0.98));
+  }
+  .cbtn-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .cbtn-cost {
+    font-size: 9.5px;
+    color: #e6d3a7;
+    white-space: nowrap;
+  }
+  .q-pill {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: var(--blue);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 99px;
+    border: 1px solid #fff;
+  }
+
+  /* Minimap */
+  #minimapWrap {
+    position: fixed;
+    bottom: calc(8px + var(--sat-b));
+    right: calc(8px + var(--sat-r));
+    width: 152px;
+    height: 108px;
+    background: #10140e;
+    border: 2px solid var(--gold-dim);
+    border-radius: 10px;
+    overflow: hidden;
+    z-index: 20;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+  }
+  #minimapCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Start / Pause / End Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(42, 28, 16, 0.92), rgba(12, 10, 8, 0.97));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    width: min(640px, 95vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(38, 29, 20, 0.98), rgba(22, 17, 12, 0.99));
+    border: 2px solid var(--gold-dim);
+    border-radius: 16px;
+    padding: 18px 22px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.75);
+  }
+  .title-logo {
+    text-align: center;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    background: linear-gradient(180deg, #fff0ba, #e2a732);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+  }
+  .sec-lbl {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 10px 0 6px;
+    letter-spacing: 0.6px;
+  }
+  .civ-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .opt-btn {
+    background: rgba(54, 42, 28, 0.85);
+    border: 1.5px solid rgba(212, 168, 76, 0.3);
+    border-radius: 10px;
+    padding: 8px 6px;
+    color: var(--text-main);
+    text-align: center;
+    cursor: pointer;
+  }
+  .opt-btn.selected {
+    border-color: var(--gold);
+    background: rgba(140, 96, 24, 0.45);
+    box-shadow: 0 0 12px rgba(240, 196, 92, 0.25);
+  }
+  .opt-title { font-size: 13px; font-weight: 800; color: #fff; }
+  .opt-desc { font-size: 10px; color: #d6c5a0; margin-top: 2px; line-height: 1.25; }
+  .row-opts {
+    display: flex;
+    gap: 8px;
+  }
+  .row-opts .opt-btn { flex: 1; padding: 7px; }
+  .primary-btn {
+    width: 100%;
+    margin-top: 14px;
+    background: linear-gradient(180deg, #f3c456, #b87e1b);
+    color: #1c1204;
+    border: 1px solid #ffe7a3;
+    border-radius: 11px;
+    padding: 11px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(212, 152, 42, 0.35);
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .secondary-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: rgba(60, 48, 34, 0.85);
+    color: var(--text-main);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tips-list {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #e6dac0;
+    padding-left: 16px;
+    margin: 8px 0;
+  }
+  .tips-list li { margin-bottom: 4px; }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .stat-box {
+    background: rgba(18, 14, 10, 0.75);
+    border: 1px solid rgba(212, 168, 76, 0.35);
+    border-radius: 9px;
+    padding: 8px;
+    text-align: center;
+  }
+  .stat-val { font-size: 18px; font-weight: 900; color: var(--gold); }
+  .stat-k { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top Bar -->
+<div id="topBar">
+  <div class="hud-strip" id="resStrip">
+    <div class="res-item"><span class="ic">🥩</span><span id="rFood">200</span></div>
+    <div class="res-item"><span class="ic">🪵</span><span id="rWood">200</span></div>
+    <div class="res-item"><span class="ic">🪙</span><span id="rGold">50</span></div>
+    <div class="res-item"><span class="ic">🪨</span><span id="rStone">50</span></div>
+    <div class="res-divider"></div>
+    <div class="res-item"><span class="ic">👥</span><span id="rPop">3/4</span></div>
+    <div class="res-divider"></div>
+    <div class="age-pill" id="agePill">Đời I: Đồ Đá</div>
+    <span class="clock-txt" id="clockTxt">00:00</span>
+  </div>
+
+  <div class="hud-strip" style="gap:5px;padding:3px 6px;">
+    <button class="qbtn" id="btnIdle" title="Tìm nông dân rảnh">👤<span class="badge" id="idleCount">0</span></button>
+    <button class="qbtn" id="btnArmy" title="Chọn toàn quân">⚔️<span class="badge blue" id="armyCount">0</span></button>
+    <button class="qbtn" id="btnBox" title="Chế độ kéo khung chọn quân">⬜ Khoanh</button>
+    <button class="qbtn" id="btnTC" title="Về Nhà Chính">🏠</button>
+    <button class="qbtn" id="btnSpeed">1x</button>
+    <button class="qbtn" id="btnMute">🔊</button>
+    <button class="qbtn" id="btnPause">⏸️</button>
+  </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- Building Placement Bar -->
+<div id="placeBar">
+  <span class="p-label" id="placeLabel">Chạm bản đồ chọn vị trí xây</span>
+  <button class="p-ok" id="btnPlaceOk">✅ Xây</button>
+  <button class="p-cancel" id="btnPlaceCancel">✖ Hủy</button>
+</div>
+
+<!-- Bottom Left Selection & Commands -->
+<div id="bottomLeft">
+  <div id="selInfo">
+    <span id="selName">Nhà Chính</span>
+    <span id="selStats">HP 600/600</span>
+  </div>
+  <div id="cmdPanel"></div>
+</div>
+
+<!-- Minimap -->
+<div id="minimapWrap">
+  <canvas id="minimapCanvas" width="152" height="108"></canvas>
+</div>
+
+<!-- Start Menu -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="title-logo">⚔️ ĐẾ CHẾ MOBILE ⚔️</div>
+    <div class="subtitle">Chiến thuật thời gian thực • 4 Thời Kỳ • Tối ưu cảm ứng iPhone</div>
+
+    <div class="sec-lbl">1. Chọn Nền Văn Minh</div>
+    <div class="civ-grid" id="civGrid">
+      <div class="opt-btn selected" data-civ="shang">
+        <div class="opt-title">🐉 Shang</div>
+        <div class="opt-desc">Dân rẻ 38 Thực<br>+50 Thực đầu trận</div>
+      </div>
+      <div class="opt-btn" data-civ="assyrian">
+        <div class="opt-title">🏹 Assyrian</div>
+        <div class="opt-desc">Dân chạy nhanh +20%<br>Cung bắn nhanh +25%</div>
+      </div>
+      <div class="opt-btn" data-civ="persian">
+        <div class="opt-title">🐘 Persian</div>
+        <div class="opt-desc">Voi Thần máu +30%<br>Săn hái nhanh +20%</div>
+      </div>
+      <div class="opt-btn" data-civ="egyptian">
+        <div class="opt-title">☀️ Egyptian</div>
+        <div class="opt-desc">Đào vàng nhanh +25%<br>Cung R máu +25%</div>
+      </div>
+    </div>
+
+    <div class="sec-lbl">2. Độ Khó AI Đối Thủ</div>
+    <div class="row-opts" id="diffRow">
+      <div class="opt-btn" data-diff="easy"><div class="opt-title">🌱 Dễ</div><div class="opt-desc">AI phát triển chậm</div></div>
+      <div class="opt-btn selected" data-diff="normal"><div class="opt-title">⚔️ Trung Bình</div><div class="opt-desc">Cân bằng, hay đánh sớm</div></div>
+      <div class="opt-btn" data-diff="hard"><div class="opt-title">🔥 Khó</div><div class="opt-desc">AI ép đời & tổng lực</div></div>
+    </div>
+
+    <button class="primary-btn" id="btnStartGame">⚔️ VÀO TRẬN NGAY</button>
+    <button class="secondary-btn" id="btnShowTips">❓ Hướng dẫn điều khiển trên điện thoại</button>
+  </div>
+</div>
+
+<!-- Tips Overlay -->
+<div class="overlay hidden" id="tipsOverlay">
+  <div class="card">
+    <div class="title-logo" style="font-size:20px;">📱 Điều Khiển Cảm Ứng</div>
+    <ul class="tips-list">
+      <li><b>Chạm 1 ngón:</b> Chọn nông dân, quân lính hoặc công trình.</li>
+      <li><b>Ra lệnh thông minh:</b> Khi đang chọn quân, chạm vào <b>đất</b> để đi, chạm <b>cây/quả/vàng/đá</b> để khai thác, chạm <b>địch</b> để tấn công.</li>
+      <li><b>Kéo bản đồ & Zoom:</b> Kéo 1 ngón để trượt bản đồ; chụm 2 ngón để phóng to/thu nhỏ; chạm <b>Minimap</b> góc phải để nhảy nhanh.</li>
+      <li><b>Khoanh chọn nhiều quân:</b> Bấm nút <b>⬜ Khoanh</b> trên góc phải rồi kéo khung chữ nhật quanh đội quân.</li>
+      <li><b>Nút tiện ích:</b> Bấm <b>👤</b> tìm nhanh dân rảnh; bấm <b>⚔️</b> gom toàn bộ quân chiến đấu; bấm <b>🏠</b> quay về Nhà Chính.</li>
+      <li><b>Mục tiêu chiến thắng:</b> Khai thác, lên Đời II → III → IV và phá hủy <b>Nhà Chính</b> cùng toàn bộ nhà quân của đối thủ!</li>
+    </ul>
+    <button class="primary-btn" id="btnCloseTips">Đã hiểu, quay lại</button>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="card" style="max-width:380px;text-align:center;">
+    <div class="title-logo" style="font-size:22px;">⏸️ TẠM DỪNG</div>
+    <div class="subtitle" id="pauseMeta">Đang trong trận đấu</div>
+    <button class="primary-btn" id="btnResume">▶️ Tiếp tục trận đấu</button>
+    <button class="secondary-btn" id="btnPauseTips">❓ Xem hướng dẫn điều khiển</button>
+    <button class="secondary-btn" id="btnRestart" style="color:#ff8a8a;border-color:rgba(229,72,77,0.45);">🔄 Chơi lại từ đầu</button>
+  </div>
+</div>
+
+<!-- Victory / Defeat Overlay -->
+<div class="overlay hidden" id="endOverlay">
+  <div class="card" style="max-width:460px;text-align:center;">
+    <div class="title-logo" id="endTitle">🏆 CHIẾN THẮNG!</div>
+    <div class="subtitle" id="endSub">Đế chế của bạn đã thống trị bản đồ!</div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-val" id="stTime">00:00</div><div class="stat-k">Thời gian</div></div>
+      <div class="stat-box"><div class="stat-val" id="stKills">0</div><div class="stat-k">Quân địch diệt</div></div>
+      <div class="stat-box"><div class="stat-val" id="stAge">Đời I</div><div class="stat-k">Thời kỳ đạt</div></div>
+    </div>
+    <button class="primary-btn" id="btnPlayAgain">⚔️ Đánh trận mới</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== HAPTICS & AUDIO ====================
+  const haptic = (type) => {
+    try {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.haptic) {
+        window.webkit.messageHandlers.haptic.postMessage(type);
+      }
+    } catch (_) {}
+  };
+
+  let audioCtx = null;
+  let muted = false;
+  const ensureAudio = () => {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  };
+
+  const playTone = (freq, dur, type = 'triangle', vol = 0.08, endFreq = null) => {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  };
+
+  const sfx = {
+    click: () => playTone(520, 0.045, 'triangle', 0.06, 660),
+    move: () => playTone(360, 0.06, 'sine', 0.05, 480),
+    chop: () => playTone(160, 0.05, 'square', 0.025, 95),
+    sword: () => playTone(760, 0.055, 'sawtooth', 0.03, 280),
+    arrow: () => playTone(920, 0.07, 'sine', 0.025, 420),
+    boom: () => playTone(120, 0.22, 'sawtooth', 0.09, 38),
+    buildDone: () => { playTone(440, 0.1, 'triangle', 0.08); setTimeout(() => playTone(660, 0.16, 'triangle', 0.08), 90); },
+    trainDone: () => { playTone(523, 0.08, 'triangle', 0.07); setTimeout(() => playTone(784, 0.14, 'triangle', 0.07), 80); },
+    ageUp: () => {
+      [392, 523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'triangle', 0.1), i * 110));
+    },
+    alert: () => { playTone(440, 0.12, 'sawtooth', 0.07, 320); setTimeout(() => playTone(440, 0.12, 'sawtooth', 0.07, 320), 140); },
+    win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.26, 'triangle', 0.11), i * 130)); },
+    lose: () => { [392, 349, 311, 261].forEach((f, i) => setTimeout(() => playTone(f, 0.28, 'sawtooth', 0.08), i * 150)); }
+  };
+
+  // ==================== GAME DEFINITIONS ====================
+  const WORLD_W = 2600;
+  const WORLD_H = 1800;
+  const FOG_TILE = 40;
+  const FOG_COLS = Math.ceil(WORLD_W / FOG_TILE);
+  const FOG_ROWS = Math.ceil(WORLD_H / FOG_TILE);
+  const MAX_POP_CAP = 60;
+
+  const AGE_NAMES = ['', 'Đời I: Đồ Đá', 'Đời II: Công Cụ', 'Đời III: Đồ Đồng', 'Đời IV: Đồ Sắt'];
+  const AGE_COSTS = {
+    2: { food: 450, wood: 0, gold: 0, stone: 0, time: 18 },
+    3: { food: 750, wood: 0, gold: 200, stone: 0, time: 24 },
+    4: { food: 1000, wood: 0, gold: 700, stone: 0, time: 30 }
+  };
+
+  const CIVS = {
+    shang:    { name: 'Shang',    villCost: 38, startFood: 250, villSpeed: 1.0,  archerRate: 1.0,  gatherFood: 1.0, gatherGold: 1.0, elephantHp: 1.0, cavArchHp: 1.0 },
+    assyrian: { name: 'Assyrian', villCost: 50, startFood: 200, villSpeed: 1.2,  archerRate: 0.78, gatherFood: 1.0, gatherGold: 1.0, elephantHp: 1.0, cavArchHp: 1.0 },
+    persian:  { name: 'Persian',  villCost: 50, startFood: 200, villSpeed: 1.0,  archerRate: 1.0,  gatherFood: 1.2, gatherGold: 1.0, elephantHp: 1.3, cavArchHp: 1.0 },
+    egyptian: { name: 'Egyptian', villCost: 50, startFood: 200, villSpeed: 1.0,  archerRate: 1.0,  gatherFood: 1.0, gatherGold: 1.25, elephantHp: 1.0, cavArchHp: 1.25 }
+  };
+
+  const BUILDINGS = {
+    tc:      { name: 'Nhà Chính',     icon: '🏛️', w: 96, h: 86, hp: 900,  age: 1, cost: { wood: 250, stone: 100 }, pop: 4, vision: 300, dropoff: true,  buildTime: 24 },
+    house:   { name: 'Nhà Dân',       icon: '🏠', w: 54, h: 50, hp: 220,  age: 1, cost: { wood: 30 },             pop: 4, vision: 160, dropoff: false, buildTime: 8 },
+    storage: { name: 'Kho Tài Nguyên',icon: '🏚️', w: 66, h: 58, hp: 360,  age: 1, cost: { wood: 100 },            pop: 0, vision: 180, dropoff: true,  buildTime: 11 },
+    farm:    { name: 'Ruộng Lúa',     icon: '🌾', w: 68, h: 68, hp: 160,  age: 2, cost: { wood: 65 },             pop: 0, vision: 120, dropoff: false, buildTime: 8, isFarm: true, foodAmt: 350 },
+    barracks:{ name: 'Trại Lính',     icon: '⚔️', w: 78, h: 70, hp: 480,  age: 1, cost: { wood: 125 },            pop: 0, vision: 200, dropoff: false, buildTime: 14 },
+    archery: { name: 'Nhà Cung',      icon: '🏹', w: 76, h: 68, hp: 440,  age: 2, cost: { wood: 150 },            pop: 0, vision: 200, dropoff: false, buildTime: 15 },
+    stable:  { name: 'Nhà Ngựa',      icon: '🐎', w: 80, h: 70, hp: 500,  age: 2, cost: { wood: 150 },            pop: 0, vision: 210, dropoff: false, buildTime: 16 },
+    tower:   { name: 'Tháp Canh',     icon: '🗼', w: 46, h: 46, hp: 420,  age: 2, cost: { wood: 35, stone: 110 }, pop: 0, vision: 330, dropoff: false, buildTime: 14, atk: 12, range: 230, rate: 1.2 },
+    siege:   { name: 'Xưởng Pháo',    icon: '💣', w: 82, h: 72, hp: 520,  age: 3, cost: { wood: 200 },            pop: 0, vision: 200, dropoff: false, buildTime: 18 }
+  };
+
+  const UNITS = {
+    villager: { name: 'Nông Dân',   icon: '👷', hp: 35,  atk: 4,  armor: 0, range: 22,  speed: 68,  rate: 1.2, vision: 190, r: 11, age: 1, cost: { food: 50 },             time: 5.5, isVillager: true },
+    clubman:  { name: 'Lính Chùy',  icon: '🪓', hp: 55,  atk: 8,  armor: 0, range: 24,  speed: 74,  rate: 1.0, vision: 200, r: 12, age: 1, cost: { food: 50 },             time: 5.5 },
+    swordsman:{ name: 'Kiếm Sĩ',    icon: '⚔️', hp: 95,  atk: 14, armor: 2, range: 25,  speed: 76,  rate: 0.95,vision: 210, r: 13, age: 3, cost: { food: 55, gold: 25 },   time: 6.5 },
+    bowman:   { name: 'Cung T',     icon: '🏹', hp: 48,  atk: 9,  armor: 0, range: 165, speed: 74,  rate: 1.15,vision: 240, r: 11, age: 2, cost: { food: 40, wood: 30 },   time: 6.0, ranged: 'arrow' },
+    cungR:    { name: 'Cung R',     icon: '🏇', hp: 85,  atk: 13, armor: 1, range: 195, speed: 102, rate: 1.05,vision: 265, r: 14, age: 3, cost: { wood: 65, gold: 25 },   time: 7.5, ranged: 'arrow', isCavArch: true },
+    scout:    { name: 'Ngựa Dò',    icon: '🐴', hp: 80,  atk: 9,  armor: 1, range: 26,  speed: 118, rate: 1.0, vision: 300, r: 14, age: 2, cost: { food: 80 },             time: 6.5 },
+    cavalry:  { name: 'Ngựa Chém',  icon: '🐎', hp: 155, atk: 18, armor: 3, range: 28,  speed: 108, rate: 0.95,vision: 240, r: 15, age: 3, cost: { food: 75, gold: 65 },   time: 8.0 },
+    elephant: { name: 'Voi Thần',   icon: '🐘', hp: 380, atk: 28, armor: 5, range: 34,  speed: 62,  rate: 1.25,vision: 230, r: 20, age: 4, cost: { food: 140, gold: 80 },  time: 10.5, splash: 42, isElephant: true },
+    catapult: { name: 'Pháo Đá',    icon: '💣', hp: 120, atk: 42, armor: 1, range: 265, speed: 46,  rate: 2.8, vision: 290, r: 17, age: 3, cost: { wood: 140, gold: 100 }, time: 11.0, ranged: 'rock', splash: 54, bonusBuilding: 2.2 },
+    heavyCat: { name: 'Pháo Thần',  icon: '🔥', hp: 165, atk: 65, armor: 2, range: 295, speed: 48,  rate: 2.6, vision: 310, r: 18, age: 4, cost: { wood: 170, gold: 140 }, time: 12.5, ranged: 'rock', splash: 68, bonusBuilding: 2.6 }
+  };
+
+  // ==================== CANVAS & STATE ====================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const mctx = miniCanvas.getContext('2d');
+
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const resize = () => {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  window.addEventListener('resize', resize);
+  resize();
+
+  let selectedCiv = 'shang';
+  let selectedDiff = 'normal';
+  let gameSpeed = 1;
+  let paused = false;
+  let running = false;
+  let boxSelectMode = false;
+  let attackMoveMode = false;
+
+  let nextId = 1;
+  let G = null;
+
+  const cam = { x: 250, y: 1200, zoom: 0.92 };
+  const screenToWorld = (sx, sy) => ({
+    x: (sx - viewW / 2) / cam.zoom + cam.x,
+    y: (sy - viewH / 2) / cam.zoom + cam.y
+  });
+  const worldToScreen = (wx, wy) => ({
+    x: (wx - cam.x) * cam.zoom + viewW / 2,
+    y: (wy - cam.y) * cam.zoom + viewH / 2
+  });
+  const clampCam = () => {
+    cam.zoom = Math.max(0.48, Math.min(1.55, cam.zoom));
+    const hw = viewW / (2 * cam.zoom);
+    const hh = viewH / (2 * cam.zoom);
+    cam.x = Math.max(Math.min(hw, WORLD_W / 2), Math.min(WORLD_W - Math.min(hw, WORLD_W / 2), cam.x));
+    cam.y = Math.max(Math.min(hh, WORLD_H / 2), Math.min(WORLD_H - Math.min(hh, WORLD_H / 2), cam.y));
+  };
+
+  let toastTimer = null;
+  const showToast = (msg) => {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  };
+
+  // ==================== WORLD GENERATION ====================
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  function createPlayerState(team, civKey) {
+    const civ = CIVS[civKey];
+    return {
+      team,
+      civKey,
+      civ,
+      res: { food: civ.startFood, wood: 200, gold: 60, stone: 60 },
+      age: 1,
+      agingTo: 0,
+      ageProgress: 0,
+      atkBonus: 0,
+      armorBonus: 0,
+      kills: 0,
+      lastAlertAt: -10
+    };
+  }
+
+  function spawnBuilding(team, type, x, y, built = true) {
+    const def = BUILDINGS[type];
+    const b = {
+      id: nextId++,
+      kind: 'building',
+      team,
+      type,
+      x, y,
+      w: def.w,
+      h: def.h,
+      maxHp: def.hp,
+      hp: built ? def.hp : Math.max(20, Math.floor(def.hp * 0.12)),
+      built,
+      buildProgress: built ? def.buildTime : 0,
+      buildTime: def.buildTime,
+      queue: [],
+      trainTimer: 0,
+      rallyX: x,
+      rallyY: y + def.h * 0.75,
+      atkCd: 0,
+      foodLeft: def.isFarm ? def.foodAmt : 0,
+      hitFlash: 0
+    };
+    G.buildings.push(b);
+    return b;
+  }
+
+  function spawnUnit(team, type, x, y) {
+    const def = UNITS[type];
+    const p = G.players[team];
+    let hp = def.hp;
+    if (def.isElephant) hp = Math.round(hp * p.civ.elephantHp);
+    if (def.isCavArch) hp = Math.round(hp * p.civ.cavArchHp);
+    const u = {
+      id: nextId++,
+      kind: 'unit',
+      team,
+      type,
+      x, y,
+      vx: 0, vy: 0,
+      r: def.r,
+      maxHp: hp,
+      hp,
+      state: 'idle', // idle, move, gather, return, build, attack, attackMove, hold
+      tx: x, ty: y,
+      targetId: null,
+      resTargetId: null,
+      buildTargetId: null,
+      carryType: null,
+      carryAmt: 0,
+      gatherTimer: 0,
+      atkCd: 0,
+      animPhase: Math.random() * 6.28,
+      facing: 1,
+      hitFlash: 0
+    };
+    G.units.push(u);
+    return u;
+  }
+
+  function spawnResource(type, x, y, amount) {
+    G.resources.push({
+      id: nextId++,
+      kind: 'resource',
+      type, // tree, berry, gold, stone, deer
+      x, y,
+      r: type === 'tree' ? 16 : type === 'berry' ? 15 : type === 'deer' ? 12 : 20,
+      amount,
+      maxAmount: amount,
+      wanderTimer: Math.random() * 4,
+      wx: x, wy: y
+    });
+  }
+
+  function initGame() {
+    nextId = 1;
+    const aiCivs = ['shang', 'assyrian', 'persian', 'egyptian'];
+    const aiCiv = aiCivs[Math.floor(Math.random() * aiCivs.length)];
+
+    G = {
+      time: 0,
+      players: {
+        0: createPlayerState(0, selectedCiv),
+        1: createPlayerState(1, aiCiv)
+      },
+      units: [],
+      buildings: [],
+      resources: [],
+      projectiles: [],
+      effects: [],
+      decor: [],
+      fog: new Uint8Array(FOG_COLS * FOG_ROWS),
+      selected: new Set(),
+      placing: null, // { type, x, y, valid }
+      ai: {
+        timer: 0,
+        waveTimer: 75,
+        waveNum: 0,
+        diff: selectedDiff
+      },
+      ended: false
+    };
+
+    // Decorative terrain patches
+    for (let i = 0; i < 65; i++) {
+      G.decor.push({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        rx: 40 + Math.random() * 110,
+        ry: 28 + Math.random() * 75,
+        tone: Math.random() > 0.5 ? 'rgba(66, 98, 44, 0.22)' : 'rgba(116, 102, 58, 0.14)'
+      });
+    }
+
+    // Player 0 Base (Bottom-Left)
+    const p0x = 340, p0y = WORLD_H - 340;
+    const tc0 = spawnBuilding(0, 'tc', p0x, p0y, true);
+    tc0.rallyX = p0x + 85; tc0.rallyY = p0y + 60;
+    for (let i = 0; i < 3; i++) {
+      spawnUnit(0, 'villager', p0x + 70 + i * 26, p0y + 52 + (i % 2) * 18);
+    }
+
+    // Player 1 AI Base (Top-Right)
+    const p1x = WORLD_W - 340, p1y = 340;
+    const tc1 = spawnBuilding(1, 'tc', p1x, p1y, true);
+    tc1.rallyX = p1x - 85; tc1.rallyY = p1y + 60;
+    const aiStartVills = selectedDiff === 'hard' ? 5 : selectedDiff === 'normal' ? 4 : 3;
+    for (let i = 0; i < aiStartVills; i++) {
+      spawnUnit(1, 'villager', p1x - 75 - i * 24, p1y + 52 + (i % 2) * 18);
+    }
+    if (selectedDiff === 'hard') {
+      G.players[1].res.food += 120;
+      G.players[1].res.wood += 100;
+    }
+
+    // Starter resources near each TC
+    const addBaseResources = (bx, by, dirX, dirY) => {
+      // Berries
+      for (let i = 0; i < 5; i++) {
+        spawnResource('berry', bx + dirX * 190 + (i % 3) * 28, by + dirY * 60 + Math.floor(i / 3) * 26, 160);
+      }
+      // Gold mine
+      for (let i = 0; i < 4; i++) {
+        spawnResource('gold', bx - dirX * 40 + (i % 2) * 34, by - dirY * 185 + Math.floor(i / 2) * 30, 420);
+      }
+      // Stone mine
+      for (let i = 0; i < 3; i++) {
+        spawnResource('stone', bx + dirX * 255 + i * 32, by - dirY * 140, 350);
+      }
+      // Nearby Forest
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 0.9 + (dirX > 0 ? Math.PI * 0.75 : -Math.PI * 0.25);
+        const rad = 215 + (i % 3) * 30;
+        spawnResource('tree', clamp(bx + Math.cos(ang) * rad, 60, WORLD_W - 60), clamp(by + Math.sin(ang) * rad, 60, WORLD_H - 60), 120);
+      }
+      // Deer herd
+      for (let i = 0; i < 4; i++) {
+        spawnResource('deer', bx + dirX * 320 + i * 28, by + dirY * 170 + (i % 2) * 24, 150);
+      }
+    };
+    addBaseResources(p0x, p0y, 1, -1);
+    addBaseResources(p1x, p1y, -1, 1);
+
+    // Mid-map forests, gold, stone, deer
+    const forestCenters = [
+      [850, 900], [1750, 900], [1300, 420], [1300, 1380],
+      [620, 480], [1980, 1320], [1280, 900]
+    ];
+    for (const [fx, fy] of forestCenters) {
+      const cnt = 12 + Math.floor(Math.random() * 8);
+      for (let i = 0; i < cnt; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 20 + Math.random() * 95;
+        spawnResource('tree', clamp(fx + Math.cos(a) * r, 70, WORLD_W - 70), clamp(fy + Math.sin(a) * r, 70, WORLD_H - 70), 130);
+      }
+    }
+    const midMines = [
+      ['gold', 1300, 740], ['gold', 1300, 1060], ['gold', 820, 1340], ['gold', 1780, 460],
+      ['stone', 960, 620], ['stone', 1640, 1180]
+    ];
+    for (const [t, mx, my] of midMines) {
+      for (let i = 0; i < 4; i++) {
+        spawnResource(t, mx + (i % 2) * 34, my + Math.floor(i / 2) * 30, 480);
+      }
+    }
+
+    cam.x = p0x + 80;
+    cam.y = p0y - 20;
+    cam.zoom = viewW < 700 ? 0.78 : 0.92;
+    clampCam();
+
+    G.selected.clear();
+    G.selected.add(tc0.id);
+    boxSelectMode = false;
+    attackMoveMode = false;
+    document.getElementById('btnBox').classList.remove('active');
+    document.getElementById('placeBar').classList.remove('show');
+    paused = false;
+    running = true;
+    updateFog();
+    refreshHUD(true);
+    showToast(`Trận đấu bắt đầu! Bạn cầm ${CIVS[selectedCiv].name} vs AI ${CIVS[aiCiv].name}`);
+  }
+
+  // ==================== HELPERS ====================
+  const getPop = (team) => {
+    let cur = 0, cap = 0;
+    for (const u of G.units) if (u.team === team) cur++;
+    for (const b of G.buildings) {
+      if (b.team === team) {
+        if (b.built) cap += BUILDINGS[b.type].pop;
+        cur += b.queue.length;
+      }
+    }
+    return { cur, cap: Math.min(MAX_POP_CAP, cap) };
+  };
+
+  const canAfford = (team, cost) => {
+    const r = G.players[team].res;
+    return (!cost.food || r.food >= cost.food) &&
+           (!cost.wood || r.wood >= cost.wood) &&
+           (!cost.gold || r.gold >= cost.gold) &&
+           (!cost.stone || r.stone >= cost.stone);
+  };
+
+  const spend = (team, cost) => {
+    const r = G.players[team].res;
+    if (cost.food) r.food -= cost.food;
+    if (cost.wood) r.wood -= cost.wood;
+    if (cost.gold) r.gold -= cost.gold;
+    if (cost.stone) r.stone -= cost.stone;
+  };
+
+  const unitCost = (team, type) => {
+    const base = { ...UNITS[type].cost };
+    if (type === 'villager') base.food = G.players[team].civ.villCost;
+    return base;
+  };
+
+  const findEntityById = (id) => {
+    if (!id) return null;
+    for (const u of G.units) if (u.id === id) return u;
+    for (const b of G.buildings) if (b.id === id) return b;
+    for (const r of G.resources) if (r.id === id) return r;
+    return null;
+  };
+
+  const isPlacementValid = (type, x, y) => {
+    const def = BUILDINGS[type];
+    const hw = def.w / 2 + 8, hh = def.h / 2 + 8;
+    if (x - hw < 30 || x + hw > WORLD_W - 30 || y - hh < 30 || y + hh > WORLD_H - 30) return false;
+    for (const b of G.buildings) {
+      if (Math.abs(x - b.x) < (def.w + b.w) * 0.52 && Math.abs(y - b.y) < (def.h + b.h) * 0.52) return false;
+    }
+    for (const r of G.resources) {
+      if (r.amount <= 0) continue;
+      if (Math.hypot(x - r.x, y - r.y) < Math.max(def.w, def.h) * 0.55 + r.r) return false;
+    }
+    return true;
+  };
+
+  // ==================== COMMANDS ====================
+  function queueUnit(b, unitType) {
+    const p = G.players[b.team];
+    const def = UNITS[unitType];
+    if (p.age < def.age) {
+      if (b.team === 0) showToast(`Cần lên ${AGE_NAMES[def.age]}!`);
+      return false;
+    }
+    const pop = getPop(b.team);
+    if (pop.cur >= pop.cap) {
+      if (b.team === 0) { showToast('Hết chỗ ở! Hãy xây thêm Nhà Dân 🏠'); haptic('warning'); }
+      return false;
+    }
+    if (b.queue.length >= 6) return false;
+    const cost = unitCost(b.team, unitType);
+    if (!canAfford(b.team, cost)) {
+      if (b.team === 0) { showToast('Không đủ tài nguyên!'); haptic('error'); }
+      return false;
+    }
+    spend(b.team, cost);
+    b.queue.push(unitType);
+    if (b.queue.length === 1) b.trainTimer = def.time;
+    if (b.team === 0) { sfx.click(); haptic('light'); refreshHUD(true); }
+    return true;
+  }
+
+  function startAgeUp(team) {
+    const p = G.players[team];
+    if (p.age >= 4 || p.agingTo > 0) return false;
+    const nextAge = p.age + 1;
+    const cost = AGE_COSTS[nextAge];
+    if (!canAfford(team, cost)) {
+      if (team === 0) { showToast(`Cần ${cost.food} Thực${cost.gold ? ` + ${cost.gold} Vàng` : ''} để lên Đời!`); haptic('error'); }
+      return false;
+    }
+    spend(team, cost);
+    p.agingTo = nextAge;
+    p.ageProgress = 0;
+    if (team === 0) {
+      sfx.buildDone();
+      haptic('medium');
+      showToast(`Đang nâng cấp lên ${AGE_NAMES[nextAge]}...`);
+      refreshHUD(true);
+    }
+    return true;
+  }
+
+  function upgradeTech(team, kind) {
+    const p = G.players[team];
+    const level = kind === 'atk' ? p.atkBonus / 2 : p.armorBonus;
+    if (level >= 3) return false;
+    const cost = { food: 120 + level * 90, gold: 80 + level * 70 };
+    if (!canAfford(team, cost)) {
+      if (team === 0) { showToast('Không đủ tài nguyên nâng cấp!'); haptic('error'); }
+      return false;
+    }
+    spend(team, cost);
+    if (kind === 'atk') p.atkBonus += 2;
+    else p.armorBonus += 1;
+    if (team === 0) {
+      sfx.ageUp();
+      haptic('success');
+      showToast(kind === 'atk' ? `Đã nâng Công +2 (Tổng +${p.atkBonus})` : `Đã nâng Giáp +1 (Tổng +${p.armorBonus})`);
+      refreshHUD(true);
+    }
+    return true;
+  }
+
+  function beginPlacement(bType) {
+    const def = BUILDINGS[bType];
+    const p = G.players[0];
+    if (p.age < def.age) { showToast(`Cần lên ${AGE_NAMES[def.age]}!`); return; }
+    if (!canAfford(0, def.cost)) { showToast('Không đủ tài nguyên để xây!'); haptic('error'); return; }
+    G.placing = { type: bType, x: cam.x, y: cam.y, valid: isPlacementValid(bType, cam.x, cam.y) };
+    document.getElementById('placeLabel').textContent = `Đặt ${def.icon} ${def.name} — chạm bản đồ rồi bấm Xây`;
+    document.getElementById('placeBar').classList.add('show');
+    sfx.click();
+    haptic('light');
+  }
+
+  function confirmPlacement() {
+    if (!G || !G.placing) return;
+    const { type, x, y } = G.placing;
+    if (!isPlacementValid(type, x, y)) {
+      showToast('Vị trí bị vướng! Hãy chạm chỗ đất trống khác.');
+      haptic('error');
+      return;
+    }
+    const def = BUILDINGS[type];
+    if (!canAfford(0, def.cost)) {
+      showToast('Không đủ tài nguyên!');
+      cancelPlacement();
+      return;
+    }
+    spend(0, def.cost);
+    const b = spawnBuilding(0, type, x, y, false);
+    // Assign selected villagers (or nearest villager) to build
+    let builders = G.units.filter(u => u.team === 0 && u.type === 'villager' && G.selected.has(u.id));
+    if (builders.length === 0) {
+      const nearest = G.units.filter(u => u.team === 0 && u.type === 'villager').sort((a, c) => dist(a, b) - dist(c, b))[0];
+      if (nearest) builders = [nearest];
+    }
+    for (const v of builders) {
+      v.state = 'build';
+      v.buildTargetId = b.id;
+      v.targetId = null;
+      v.resTargetId = null;
+    }
+    cancelPlacement();
+    sfx.move();
+    haptic('medium');
+    showToast(`Đang xây ${def.name}...`);
+    refreshHUD(true);
+  }
+
+  function cancelPlacement() {
+    if (G) G.placing = null;
+    document.getElementById('placeBar').classList.remove('show');
+  }
+
+  function addEffect(type, x, y, text = '', color = '#fff') {
+    G.effects.push({ type, x, y, text, color, age: 0, dur: type === 'ring' ? 0.45 : type === 'boom' ? 0.4 : 0.85 });
+  }
+
+  // ==================== FOG OF WAR ====================
+  let fogTick = 0;
+  function updateFog() {
+    const fog = G.fog;
+    for (let i = 0; i < fog.length; i++) if (fog[i] === 2) fog[i] = 1;
+
+    const reveal = (wx, wy, rad) => {
+      const rTiles = Math.ceil(rad / FOG_TILE);
+      const cx = Math.floor(wx / FOG_TILE);
+      const cy = Math.floor(wy / FOG_TILE);
+      const r2 = rad * rad;
+      for (let ty = Math.max(0, cy - rTiles); ty <= Math.min(FOG_ROWS - 1, cy + rTiles); ty++) {
+        const dy = (ty + 0.5) * FOG_TILE - wy;
+        for (let tx = Math.max(0, cx - rTiles); tx <= Math.min(FOG_COLS - 1, cx + rTiles); tx++) {
+          const dx = (tx + 0.5) * FOG_TILE - wx;
+          if (dx * dx + dy * dy <= r2) fog[ty * FOG_COLS + tx] = 2;
+        }
+      }
+    };
+
+    for (const u of G.units) if (u.team === 0) reveal(u.x, u.y, UNITS[u.type].vision);
+    for (const b of G.buildings) if (b.team === 0) reveal(b.x, b.y, BUILDINGS[b.type].vision);
+  }
+
+  const isVisibleToPlayer = (x, y) => {
+    const tx = clamp(Math.floor(x / FOG_TILE), 0, FOG_COLS - 1);
+    const ty = clamp(Math.floor(y / FOG_TILE), 0, FOG_ROWS - 1);
+    return G.fog[ty * FOG_COLS + tx] === 2;
+  };
+
+  // ==================== SIMULATION UPDATE ====================
+  function dealDamage(attacker, target, rawDmg) {
+    if (!target || target.hp <= 0) return;
+    let dmg = rawDmg;
+    if (target.kind === 'unit') {
+      const armor = UNITS[target.type].armor + G.players[target.team].armorBonus;
+      dmg = Math.max(2, dmg - armor);
+    } else if (target.kind === 'building' && attacker && attacker.kind === 'unit') {
+      const bonus = UNITS[attacker.type].bonusBuilding || 1;
+      dmg = Math.round(dmg * bonus);
+    }
+    target.hp -= dmg;
+    target.hitFlash = 0.16;
+
+    // Alert player if their base/unit is attacked
+    if (target.team === 0 && G.time - G.players[0].lastAlertAt > 7) {
+      G.players[0].lastAlertAt = G.time;
+      sfx.alert();
+      haptic('warning');
+      showToast('⚠️ Quân địch đang tấn công!');
+    }
+
+    if (target.hp <= 0) {
+      if (attacker && attacker.team !== undefined) G.players[attacker.team].kills++;
+      addEffect('boom', target.x, target.y, '', target.team === 0 ? '#60a5fa' : '#f87171');
+      if (target.kind === 'building') sfx.boom();
+      G.selected.delete(target.id);
+    }
+  }
+
+  function findNearestEnemy(unit, maxDist) {
+    let best = null, bestD = maxDist;
+    for (const e of G.units) {
+      if (e.team === unit.team || e.hp <= 0) continue;
+      const d = dist(unit, e);
+      if (d < bestD) { bestD = d; best = e; }
+    }
+    if (!best) {
+      for (const b of G.buildings) {
+        if (b.team === unit.team || b.hp <= 0) continue;
+        const d = dist(unit, b) - Math.max(b.w, b.h) * 0.4;
+        if (d < bestD) { bestD = d; best = b; }
+      }
+    }
+    return best;
+  }
+
+  function updateUnits(dt) {
+    for (const u of G.units) {
+      if (u.hp <= 0) continue;
+      const def = UNITS[u.type];
+      const p = G.players[u.team];
+      const speed = def.speed * (def.isVillager ? p.civ.villSpeed : 1);
+      if (u.atkCd > 0) u.atkCd -= dt;
+      if (u.hitFlash > 0) u.hitFlash -= dt;
+
+      // Auto-aggro for idle / attackMove military units
+      if (!def.isVillager && (u.state === 'idle' || u.state === 'attackMove' || u.state === 'hold')) {
+        const searchR = u.state === 'hold' ? def.range + 10 : Math.max(def.vision * 0.85, def.range + 40);
+        const enemy = findNearestEnemy(u, searchR);
+        if (enemy) {
+          u.targetId = enemy.id;
+          if (u.state !== 'hold') u.state = 'attack';
+        }
+      }
+
+      if (u.state === 'move' || u.state === 'attackMove') {
+        const dx = u.tx - u.x, dy = u.ty - u.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 8) {
+          u.vx = (dx / d) * speed;
+          u.vy = (dy / d) * speed;
+          u.x += u.vx * dt;
+          u.y += u.vy * dt;
+          u.facing = dx >= 0 ? 1 : -1;
+          u.animPhase += dt * 10;
+        } else {
+          u.vx = u.vy = 0;
+          u.state = 'idle';
+        }
+      } else if (u.state === 'build' && def.isVillager) {
+        const b = findEntityById(u.buildTargetId);
+        if (!b || b.hp <= 0 || b.built) {
+          // If finished a farm, start farming it!
+          if (b && b.built && BUILDINGS[b.type].isFarm && b.foodLeft > 0) {
+            u.state = 'gather';
+            u.resTargetId = b.id;
+          } else {
+            u.state = 'idle';
+          }
+          u.buildTargetId = null;
+        } else {
+          const d = dist(u, b);
+          const reach = Math.max(b.w, b.h) * 0.55 + u.r + 12;
+          if (d > reach) {
+            u.x += ((b.x - u.x) / d) * speed * dt;
+            u.y += ((b.y - u.y) / d) * speed * dt;
+            u.facing = b.x >= u.x ? 1 : -1;
+            u.animPhase += dt * 10;
+          } else {
+            u.animPhase += dt * 12;
+            b.buildProgress += dt;
+            b.hp = Math.min(b.maxHp, b.hp + (b.maxHp / b.buildTime) * dt * 0.92);
+            if (b.buildProgress >= b.buildTime) {
+              b.built = true;
+              b.hp = b.maxHp;
+              if (b.team === 0) {
+                sfx.buildDone();
+                haptic('success');
+                showToast(`Xây xong ${BUILDINGS[b.type].name}!`);
+                refreshHUD(true);
+              }
+            }
+          }
+        }
+      } else if (u.state === 'gather' && def.isVillager) {
+        let res = findEntityById(u.resTargetId);
+        const isFarm = res && res.kind === 'building' && BUILDINGS[res.type].isFarm;
+        const left = !res ? 0 : (isFarm ? res.foodLeft : res.amount);
+        if (!res || left <= 0 || (isFarm && res.hp <= 0)) {
+          // Find nearest similar resource
+          const wantType = res ? res.type : (u.carryType === 'wood' ? 'tree' : u.carryType === 'gold' ? 'gold' : u.carryType === 'stone' ? 'stone' : 'berry');
+          let nextR = null, bestD = 260;
+          for (const r of G.resources) {
+            if (r.amount > 0 && r.type === wantType) {
+              const d = dist(u, r);
+              if (d < bestD) { bestD = d; nextR = r; }
+            }
+          }
+          if (nextR) {
+            u.resTargetId = nextR.id;
+            res = nextR;
+          } else {
+            u.state = u.carryAmt > 0 ? 'return' : 'idle';
+            u.resTargetId = null;
+          }
+        }
+        if (res && u.state === 'gather') {
+          const d = dist(u, res);
+          const reach = (res.r || 32) + u.r + 10;
+          if (d > reach) {
+            u.x += ((res.x - u.x) / d) * speed * dt;
+            u.y += ((res.y - u.y) / d) * speed * dt;
+            u.facing = res.x >= u.x ? 1 : -1;
+            u.animPhase += dt * 10;
+          } else {
+            const rKind = (res.type === 'tree') ? 'wood' : (res.type === 'gold') ? 'gold' : (res.type === 'stone') ? 'stone' : 'food';
+            if (u.carryType && u.carryType !== rKind) u.carryAmt = 0;
+            u.carryType = rKind;
+            let rate = 1.0;
+            if (rKind === 'food') rate *= p.civ.gatherFood;
+            if (rKind === 'gold') rate *= p.civ.gatherGold;
+            u.gatherTimer += dt * rate;
+            u.animPhase += dt * 13;
+            if (u.gatherTimer >= 0.65) {
+              u.gatherTimer = 0;
+              const take = Math.min(2, isFarm ? res.foodLeft : res.amount);
+              if (isFarm) res.foodLeft -= take;
+              else res.amount -= take;
+              u.carryAmt += take;
+              if (u.team === 0 && rKind === 'wood' && Math.random() < 0.25) sfx.chop();
+              if (u.carryAmt >= 10 || (isFarm ? res.foodLeft : res.amount) <= 0) {
+                u.state = 'return';
+              }
+            }
+          }
+        }
+      } else if (u.state === 'return' && def.isVillager) {
+        // Find nearest dropoff building
+        let drop = null, bestD = 99999;
+        for (const b of G.buildings) {
+          if (b.team === u.team && b.built && BUILDINGS[b.type].dropoff) {
+            const d = dist(u, b);
+            if (d < bestD) { bestD = d; drop = b; }
+          }
+        }
+        if (!drop) {
+          u.state = 'idle';
+        } else {
+          const d = dist(u, drop);
+          const reach = Math.max(drop.w, drop.h) * 0.55 + u.r + 10;
+          if (d > reach) {
+            u.x += ((drop.x - u.x) / d) * speed * dt;
+            u.y += ((drop.y - u.y) / d) * speed * dt;
+            u.facing = drop.x >= u.x ? 1 : -1;
+            u.animPhase += dt * 10;
+          } else {
+            if (u.carryType && u.carryAmt > 0) {
+              p.res[u.carryType] += u.carryAmt;
+              if (u.team === 0) {
+                addEffect('float', drop.x, drop.y - 24, `+${u.carryAmt}`, u.carryType === 'gold' ? '#facc15' : u.carryType === 'wood' ? '#a3e635' : '#fb923c');
+              }
+              u.carryAmt = 0;
+            }
+            if (u.resTargetId) u.state = 'gather';
+            else u.state = 'idle';
+          }
+        }
+      } else if (u.state === 'attack' || (u.state === 'hold' && u.targetId)) {
+        const tgt = findEntityById(u.targetId);
+        if (!tgt || tgt.hp <= 0) {
+          u.targetId = null;
+          if (u.state === 'attack') u.state = 'idle';
+        } else {
+          const tgtRad = tgt.kind === 'building' ? Math.max(tgt.w, tgt.h) * 0.48 : tgt.r;
+          const d = dist(u, tgt) - tgtRad;
+          if (d > def.range) {
+            if (u.state === 'hold') {
+              u.targetId = null;
+            } else {
+              const td = dist(u, tgt);
+              u.x += ((tgt.x - u.x) / td) * speed * dt;
+              u.y += ((tgt.y - u.y) / td) * speed * dt;
+              u.facing = tgt.x >= u.x ? 1 : -1;
+              u.animPhase += dt * 11;
+            }
+          } else {
+            u.facing = tgt.x >= u.x ? 1 : -1;
+            if (u.atkCd <= 0) {
+              let rate = def.rate;
+              if (def.ranged === 'arrow') rate *= p.civ.archerRate;
+              u.atkCd = rate;
+              const totalAtk = def.atk + p.atkBonus;
+              if (def.ranged) {
+                G.projectiles.push({
+                  type: def.ranged,
+                  team: u.team,
+                  attacker: u,
+                  x: u.x, y: u.y - 10,
+                  sx: u.x, sy: u.y - 10,
+                  tx: tgt.x, ty: tgt.y,
+                  targetId: tgt.id,
+                  t: 0,
+                  dur: clamp(dist(u, tgt) / (def.ranged === 'rock' ? 230 : 390), 0.18, 0.95),
+                  dmg: totalAtk,
+                  splash: def.splash || 0
+                });
+                if (u.team === 0 || isVisibleToPlayer(u.x, u.y)) {
+                  if (def.ranged === 'rock') sfx.boom(); else sfx.arrow();
+                }
+              } else {
+                dealDamage(u, tgt, totalAtk);
+                if (def.splash) {
+                  for (const o of G.units) {
+                    if (o.team !== u.team && o.id !== tgt.id && o.hp > 0 && dist(tgt, o) <= def.splash) {
+                      dealDamage(u, o, Math.round(totalAtk * 0.55));
+                    }
+                  }
+                }
+                if (u.team === 0 || isVisibleToPlayer(u.x, u.y)) sfx.sword();
+              }
+            }
+          }
+        }
+      }
+
+      // Keep inside world bounds
+      u.x = clamp(u.x, 24, WORLD_W - 24);
+      u.y = clamp(u.y, 24, WORLD_H - 24);
+    }
+
+    // Soft unit-unit separation
+    for (let i = 0; i < G.units.length; i++) {
+      const a = G.units[i];
+      for (let j = i + 1; j < G.units.length; j++) {
+        const b = G.units[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const minD = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.01 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.35;
+          const nx = dx / d, ny = dy / d;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+        }
+      }
+    }
+
+    G.units = G.units.filter(u => u.hp > 0);
+  }
+
+  function updateBuildings(dt) {
+    // Age progression
+    for (const team of [0, 1]) {
+      const p = G.players[team];
+      if (p.agingTo > 0) {
+        const need = AGE_COSTS[p.agingTo].time;
+        p.ageProgress += dt;
+        if (p.ageProgress >= need) {
+          p.age = p.agingTo;
+          p.agingTo = 0;
+          p.ageProgress = 0;
+          if (team === 0) {
+            sfx.ageUp();
+            haptic('success');
+            showToast(`🎉 Đã lên ${AGE_NAMES[p.age]}! Mở khóa quân & nhà mới!`);
+            refreshHUD(true);
+          } else {
+            showToast(`⚠️ AI đối thủ đã lên ${AGE_NAMES[p.age]}!`);
+          }
+        }
+      }
+    }
+
+    for (const b of G.buildings) {
+      if (b.hp <= 0) continue;
+      if (b.hitFlash > 0) b.hitFlash -= dt;
+      if (!b.built) continue;
+
+      // Training queue
+      if (b.queue.length > 0) {
+        b.trainTimer -= dt;
+        if (b.trainTimer <= 0) {
+          const uType = b.queue.shift();
+          const ang = Math.random() * Math.PI * 2;
+          const sx = clamp(b.x + Math.cos(ang) * (b.w * 0.55 + 14), 30, WORLD_W - 30);
+          const sy = clamp(b.y + Math.sin(ang) * (b.h * 0.55 + 14), 30, WORLD_H - 30);
+          const u = spawnUnit(b.team, uType, sx, sy);
+          u.state = 'move';
+          u.tx = b.rallyX + (Math.random() - 0.5) * 32;
+          u.ty = b.rallyY + (Math.random() - 0.5) * 32;
+          if (b.queue.length > 0) b.trainTimer = UNITS[b.queue[0]].time;
+          if (b.team === 0) { sfx.trainDone(); refreshHUD(true); }
+        }
+      }
+
+      // Watch Tower auto-fire
+      const def = BUILDINGS[b.type];
+      if (def.atk) {
+        if (b.atkCd > 0) b.atkCd -= dt;
+        if (b.atkCd <= 0) {
+          let best = null, bestD = def.range;
+          for (const e of G.units) {
+            if (e.team !== b.team && e.hp > 0) {
+              const d = dist(b, e);
+              if (d < bestD) { bestD = d; best = e; }
+            }
+          }
+          if (best) {
+            b.atkCd = def.rate;
+            G.projectiles.push({
+              type: 'arrow',
+              team: b.team,
+              attacker: b,
+              x: b.x, y: b.y - 26,
+              sx: b.x, sy: b.y - 26,
+              tx: best.x, ty: best.y,
+              targetId: best.id,
+              t: 0,
+              dur: clamp(bestD / 420, 0.16, 0.7),
+              dmg: def.atk + G.players[b.team].atkBonus,
+              splash: 0
+            });
+            if (b.team === 0 || isVisibleToPlayer(b.x, b.y)) sfx.arrow();
+          }
+        }
+      }
+    }
+    G.buildings = G.buildings.filter(b => b.hp > 0);
+  }
+
+  function updateProjectiles(dt) {
+    for (const pr of G.projectiles) {
+      pr.t += dt / pr.dur;
+      const tgt = findEntityById(pr.targetId);
+      if (tgt && tgt.hp > 0) {
+        pr.tx = tgt.x;
+        pr.ty = tgt.y;
+      }
+      const p = clamp(pr.t, 0, 1);
+      const arc = pr.type === 'rock' ? 68 : 26;
+      pr.x = pr.sx + (pr.tx - pr.sx) * p;
+      pr.y = pr.sy + (pr.ty - pr.sy) * p - Math.sin(p * Math.PI) * arc;
+      if (pr.t >= 1) {
+        if (pr.splash > 0) {
+          addEffect('boom', pr.tx, pr.ty, '', '#fb923c');
+          for (const e of G.units) {
+            if (e.team !== pr.team && e.hp > 0 && Math.hypot(e.x - pr.tx, e.y - pr.ty) <= pr.splash) {
+              dealDamage(pr.attacker, e, pr.dmg);
+            }
+          }
+          for (const b of G.buildings) {
+            if (b.team !== pr.team && b.hp > 0 && Math.hypot(b.x - pr.tx, b.y - pr.ty) <= pr.splash + Math.max(b.w, b.h) * 0.45) {
+              dealDamage(pr.attacker, b, pr.dmg);
+            }
+          }
+        } else if (tgt && tgt.hp > 0) {
+          dealDamage(pr.attacker, tgt, pr.dmg);
+        }
+      }
+    }
+    G.projectiles = G.projectiles.filter(pr => pr.t < 1);
+  }
+
+  function updateResources(dt) {
+    for (const r of G.resources) {
+      if (r.type === 'deer' && r.amount > 0) {
+        r.wanderTimer -= dt;
+        if (r.wanderTimer <= 0) {
+          r.wanderTimer = 3 + Math.random() * 4;
+          r.wx = clamp(r.x + (Math.random() - 0.5) * 90, 50, WORLD_W - 50);
+          r.wy = clamp(r.y + (Math.random() - 0.5) * 90, 50, WORLD_H - 50);
+        }
+        const dx = r.wx - r.x, dy = r.wy - r.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 4) {
+          r.x += (dx / d) * 18 * dt;
+          r.y += (dy / d) * 18 * dt;
+        }
+      }
+    }
+    G.resources = G.resources.filter(r => r.amount > 0);
+  }
+
+  function updateEffects(dt) {
+    for (const ef of G.effects) ef.age += dt;
+    G.effects = G.effects.filter(ef => ef.age < ef.dur);
+  }
+
+  // ==================== AI OPPONENT ====================
+  function updateAI(dt) {
+    const ai = G.ai;
+    ai.timer -= dt;
+    if (ai.timer > 0) return;
+    ai.timer = ai.diff === 'hard' ? 1.4 : ai.diff === 'normal' ? 2.1 : 3.2;
+
+    const p = G.players[1];
+    const myTC = G.buildings.find(b => b.team === 1 && b.type === 'tc' && b.built);
+    const myVills = G.units.filter(u => u.team === 1 && u.type === 'villager');
+    const myArmy = G.units.filter(u => u.team === 1 && u.type !== 'villager');
+    const pop = getPop(1);
+
+    // Subtle income boost on hard
+    if (ai.diff === 'hard') { p.res.food += 6; p.res.wood += 5; p.res.gold += 3; }
+
+    // 1. Train villagers up to target
+    const targetVills = ai.diff === 'hard' ? 15 : ai.diff === 'normal' ? 11 : 7;
+    if (myTC && myVills.length < targetVills && myTC.queue.length < 2) {
+      queueUnit(myTC, 'villager');
+    }
+
+    // 2. Build houses if near pop cap
+    const hasUnbuiltHouse = G.buildings.some(b => b.team === 1 && b.type === 'house' && !b.built);
+    if (myTC && pop.cap - pop.cur <= 2 && pop.cap < MAX_POP_CAP && !hasUnbuiltHouse && canAfford(1, BUILDINGS.house.cost)) {
+      const pos = findAIBuildSpot(myTC.x, myTC.y, 'house');
+      if (pos) {
+        spend(1, BUILDINGS.house.cost);
+        const h = spawnBuilding(1, 'house', pos.x, pos.y, false);
+        assignAIVillagerToBuild(h);
+      }
+    }
+
+    // 3. Assign idle villagers to gather food/wood/gold or finish unbuilt buildings
+    const unbuilt = G.buildings.find(b => b.team === 1 && !b.built);
+    for (let i = 0; i < myVills.length; i++) {
+      const v = myVills[i];
+      if (v.state === 'idle') {
+        if (unbuilt) {
+          v.state = 'build';
+          v.buildTargetId = unbuilt.id;
+          continue;
+        }
+        const want = (i % 5 === 0 || i % 5 === 1) ? ['berry', 'deer'] : (i % 5 === 2 || i % 5 === 3) ? ['tree'] : ['gold'];
+        let best = null, bestD = 99999;
+        for (const r of G.resources) {
+          if (r.amount > 0 && want.includes(r.type)) {
+            const d = dist(v, r);
+            if (d < bestD) { bestD = d; best = r; }
+          }
+        }
+        if (best) {
+          v.state = 'gather';
+          v.resTargetId = best.id;
+        }
+      }
+    }
+
+    // 4. Construct military buildings progressively
+    if (myTC) {
+      const has = (t) => G.buildings.some(b => b.team === 1 && b.type === t);
+      const tryBuild = (t) => {
+        if (has(t) || p.age < BUILDINGS[t].age || !canAfford(1, BUILDINGS[t].cost)) return false;
+        const pos = findAIBuildSpot(myTC.x - 90, myTC.y + 80, t);
+        if (!pos) return false;
+        spend(1, BUILDINGS[t].cost);
+        const nb = spawnBuilding(1, t, pos.x, pos.y, false);
+        assignAIVillagerToBuild(nb);
+        return true;
+      };
+      if (!tryBuild('barracks')) {
+        if (p.age >= 2) {
+          if (!tryBuild('archery')) tryBuild('stable');
+        }
+        if (p.age >= 3) tryBuild('siege');
+      }
+    }
+
+    // 5. Advance Age when ready
+    if (p.age < 4 && p.agingTo === 0) {
+      const minTime = p.age === 1 ? 70 : p.age === 2 ? 170 : 290;
+      if (G.time > minTime) startAgeUp(1);
+    }
+
+    // 6. Train military units
+    for (const b of G.buildings) {
+      if (b.team !== 1 || !b.built || b.queue.length >= 2) continue;
+      if (b.type === 'barracks') queueUnit(b, p.age >= 3 ? 'swordsman' : 'clubman');
+      else if (b.type === 'archery') queueUnit(b, p.age >= 3 ? 'cungR' : 'bowman');
+      else if (b.type === 'stable') queueUnit(b, p.age >= 4 ? 'elephant' : p.age >= 3 ? 'cavalry' : 'scout');
+      else if (b.type === 'siege') queueUnit(b, p.age >= 4 ? 'heavyCat' : 'catapult');
+    }
+
+    // 7. Defend base if player enters AI territory
+    if (myTC) {
+      const intruder = G.units.find(u => u.team === 0 && dist(u, myTC) < 420);
+      if (intruder) {
+        for (const u of myArmy) {
+          if (u.state === 'idle') {
+            u.state = 'attackMove';
+            u.tx = intruder.x;
+            u.ty = intruder.y;
+          }
+        }
+      }
+    }
+
+    // 8. Launch attack waves
+    const waveSize = (ai.diff === 'hard' ? 5 : ai.diff === 'normal' ? 4 : 3) + Math.min(8, ai.waveNum * 2);
+    if (G.time >= ai.waveTimer && myArmy.length >= waveSize) {
+      ai.waveNum++;
+      ai.waveTimer = G.time + (ai.diff === 'hard' ? 52 : ai.diff === 'normal' ? 68 : 90);
+      const targetB = G.buildings.find(b => b.team === 0 && b.type === 'tc') || G.buildings.find(b => b.team === 0);
+      if (targetB) {
+        for (const u of myArmy) {
+          u.state = 'attackMove';
+          u.tx = targetB.x + (Math.random() - 0.5) * 90;
+          u.ty = targetB.y + (Math.random() - 0.5) * 90;
+        }
+      }
+    }
+  }
+
+  function findAIBuildSpot(cx, cy, type) {
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 110 + Math.random() * 190;
+      const x = clamp(cx + Math.cos(a) * r, 80, WORLD_W - 80);
+      const y = clamp(cy + Math.sin(a) * r, 80, WORLD_H - 80);
+      if (isPlacementValid(type, x, y)) return { x, y };
+    }
+    return null;
+  }
+
+  function assignAIVillagerToBuild(b) {
+    const v = G.units.filter(u => u.team === 1 && u.type === 'villager').sort((a, c) => dist(a, b) - dist(c, b))[0];
+    if (v) {
+      v.state = 'build';
+      v.buildTargetId = b.id;
+      v.resTargetId = null;
+    }
+  }
+
+  function checkVictory() {
+    if (G.ended) return;
+    const p0Alive = G.buildings.some(b => b.team === 0 && (b.type === 'tc' || b.type === 'barracks' || b.type === 'archery' || b.type === 'stable')) || G.units.some(u => u.team === 0);
+    const p1Alive = G.buildings.some(b => b.team === 1 && (b.type === 'tc' || b.type === 'barracks' || b.type === 'archery' || b.type === 'stable')) || G.units.some(u => u.team === 1);
+    if (!p1Alive || !p0Alive) {
+      G.ended = true;
+      running = false;
+      const won = !p1Alive;
+      if (won) { sfx.win(); haptic('success'); }
+      else { sfx.lose(); haptic('error'); }
+      document.getElementById('endTitle').textContent = won ? '🏆 CHIẾN THẮNG HOÀN HẢO!' : '💀 ĐẾ CHẾ SỤP ĐỔ';
+      document.getElementById('endSub').textContent = won
+        ? 'Bạn đã san phẳng căn cứ đối thủ và thống trị vùng đất này!'
+        : 'Căn cứ của bạn đã bị phá hủy. Hãy thử chiến thuật ép đời nhanh hơn!';
+      document.getElementById('stTime').textContent = formatTime(G.time);
+      document.getElementById('stKills').textContent = String(G.players[0].kills);
+      document.getElementById('stAge').textContent = AGE_NAMES[G.players[0].age].split(':')[0];
+      document.getElementById('endOverlay').classList.remove('hidden');
+    }
+  }
+
+  // ==================== RENDERING ====================
+  function drawWorld() {
+    ctx.fillStyle = '#3c5c2e';
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.save();
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+
+    // Map border & base grass
+    ctx.fillStyle = '#476b36';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Subtle terrain patches
+    for (const d of G.decor) {
+      ctx.fillStyle = d.tone;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, d.rx, d.ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle grid lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.045)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= WORLD_W; x += 120) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+    }
+    for (let y = 0; y <= WORLD_H; y += 120) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+    }
+
+    // World boundary frame
+    ctx.strokeStyle = '#c9983a';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, WORLD_W - 6, WORLD_H - 6);
+
+    const viewMinX = cam.x - viewW / (2 * cam.zoom) - 100;
+    const viewMaxX = cam.x + viewW / (2 * cam.zoom) + 100;
+    const viewMinY = cam.y - viewH / (2 * cam.zoom) - 100;
+    const viewMaxY = cam.y + viewH / (2 * cam.zoom) + 100;
+
+    // 1. Farms first (flat ground)
+    for (const b of G.buildings) {
+      if (b.type !== 'farm') continue;
+      if (b.x < viewMinX || b.x > viewMaxX || b.y < viewMinY || b.y > viewMaxY) continue;
+      if (b.team === 1 && !isVisibleToPlayer(b.x, b.y)) continue;
+      drawBuilding(b);
+    }
+
+    // 2. Resources
+    for (const r of G.resources) {
+      if (r.x < viewMinX || r.x > viewMaxX || r.y < viewMinY || r.y > viewMaxY) continue;
+      const fx = clamp(Math.floor(r.x / FOG_TILE), 0, FOG_COLS - 1);
+      const fy = clamp(Math.floor(r.y / FOG_TILE), 0, FOG_ROWS - 1);
+      if (G.fog[fy * FOG_COLS + fx] === 0) continue;
+      drawResource(r);
+    }
+
+    // 3. Buildings (non-farm)
+    for (const b of G.buildings) {
+      if (b.type === 'farm') continue;
+      if (b.x < viewMinX || b.x > viewMaxX || b.y < viewMinY || b.y > viewMaxY) continue;
+      if (b.team === 1 && !isVisibleToPlayer(b.x, b.y)) continue;
+      drawBuilding(b);
+    }
+
+    // 4. Units
+    for (const u of G.units) {
+      if (u.x < viewMinX || u.x > viewMaxX || u.y < viewMinY || u.y > viewMaxY) continue;
+      if (u.team === 1 && !isVisibleToPlayer(u.x, u.y)) continue;
+      drawUnit(u);
+    }
+
+    // 5. Projectiles
+    for (const pr of G.projectiles) {
+      if (pr.type === 'rock') {
+        ctx.fillStyle = '#57534e';
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        const ang = Math.atan2(pr.ty - pr.sy, pr.tx - pr.sx);
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Effects
+    for (const ef of G.effects) {
+      const t = ef.age / ef.dur;
+      if (ef.type === 'ring') {
+        ctx.strokeStyle = ef.color;
+        ctx.globalAlpha = 1 - t;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, 8 + t * 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (ef.type === 'boom') {
+        ctx.fillStyle = ef.color || '#fb923c';
+        ctx.globalAlpha = (1 - t) * 0.75;
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, 10 + t * 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (ef.type === 'float') {
+        ctx.fillStyle = ef.color;
+        ctx.globalAlpha = 1 - t;
+        ctx.font = 'bold 13px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ef.text, ef.x, ef.y - t * 26);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // 7. Building Placement Ghost
+    if (G.placing) {
+      const def = BUILDINGS[G.placing.type];
+      ctx.save();
+      ctx.globalAlpha = 0.68;
+      ctx.fillStyle = G.placing.valid ? '#22c55e' : '#ef4444';
+      ctx.fillRect(G.placing.x - def.w / 2, G.placing.y - def.h / 2, def.w, def.h);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(G.placing.x - def.w / 2, G.placing.y - def.h / 2, def.w, def.h);
+      ctx.globalAlpha = 1;
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.icon, G.placing.x, G.placing.y);
+      ctx.restore();
+    }
+
+    // 8. Fog of War overlay (visible viewport tiles only)
+    const tx0 = clamp(Math.floor(viewMinX / FOG_TILE), 0, FOG_COLS - 1);
+    const tx1 = clamp(Math.ceil(viewMaxX / FOG_TILE), 0, FOG_COLS - 1);
+    const ty0 = clamp(Math.floor(viewMinY / FOG_TILE), 0, FOG_ROWS - 1);
+    const ty1 = clamp(Math.ceil(viewMaxY / FOG_TILE), 0, FOG_ROWS - 1);
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const f = G.fog[ty * FOG_COLS + tx];
+        if (f === 2) continue;
+        ctx.fillStyle = f === 0 ? 'rgba(10, 12, 9, 0.96)' : 'rgba(10, 12, 9, 0.48)';
+        ctx.fillRect(tx * FOG_TILE, ty * FOG_TILE, FOG_TILE + 1, FOG_TILE + 1);
+      }
+    }
+
+    ctx.restore();
+
+    // Drag selection rectangle (screen space)
+    if (dragBox) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.8;
+      const rx = Math.min(dragBox.x0, dragBox.x1);
+      const ry = Math.min(dragBox.y0, dragBox.y1);
+      const rw = Math.abs(dragBox.x1 - dragBox.x0);
+      const rh = Math.abs(dragBox.y1 - dragBox.y0);
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.restore();
+    }
+  }
+
+  function drawResource(r) {
+    if (r.type === 'tree') {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(r.x + 3, r.y + 10, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5c3a21';
+      ctx.fillRect(r.x - 3, r.y + 1, 6, 11);
+      ctx.fillStyle = '#1e4d2b';
+      ctx.beginPath(); ctx.arc(r.x, r.y - 4, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2d6a3e';
+      ctx.beginPath(); ctx.arc(r.x - 4, r.y - 8, 10, 0, Math.PI * 2); ctx.fill();
+    } else if (r.type === 'berry') {
+      ctx.fillStyle = '#285930';
+      ctx.beginPath(); ctx.arc(r.x, r.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      for (const [ox, oy] of [[-5,-4],[4,-5],[0,3],[-6,4],[6,2]]) {
+        ctx.beginPath(); ctx.arc(r.x + ox, r.y + oy, 2.7, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (r.type === 'gold') {
+      ctx.fillStyle = '#854d0e';
+      ctx.beginPath(); ctx.ellipse(r.x, r.y + 3, 19, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(r.x - 13, r.y + 4); ctx.lineTo(r.x - 4, r.y - 11); ctx.lineTo(r.x + 7, r.y - 8); ctx.lineTo(r.x + 14, r.y + 5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(r.x - 4, r.y - 6, 5, 5);
+    } else if (r.type === 'stone') {
+      ctx.fillStyle = '#52525b';
+      ctx.beginPath(); ctx.ellipse(r.x, r.y + 3, 19, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a1a1aa';
+      ctx.beginPath(); ctx.moveTo(r.x - 12, r.y + 4); ctx.lineTo(r.x - 5, r.y - 10); ctx.lineTo(r.x + 9, r.y - 6); ctx.lineTo(r.x + 13, r.y + 5); ctx.closePath(); ctx.fill();
+    } else if (r.type === 'deer') {
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.ellipse(r.x, r.y + 6, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b47b44';
+      ctx.beginPath(); ctx.ellipse(r.x, r.y, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8c5a2b';
+      ctx.beginPath(); ctx.arc(r.x + 7, r.y - 5, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawBuilding(b) {
+    const def = BUILDINGS[b.type];
+    const teamCol = b.team === 0 ? '#2563eb' : '#dc2626';
+    const roofCol = b.team === 0 ? '#1d4ed8' : '#b91c1c';
+    const sel = G.selected.has(b.id);
+    const x0 = b.x - b.w / 2, y0 = b.y - b.h / 2;
+
+    if (sel) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x0 - 4, y0 - 4, b.w + 8, b.h + 8);
+      // Rally flag
+      if (b.team === 0 && (b.type === 'tc' || b.type === 'barracks' || b.type === 'archery' || b.type === 'stable' || b.type === 'siege')) {
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.6)';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.rallyX, b.rallyY); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath(); ctx.arc(b.rallyX, b.rallyY, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    if (b.type === 'farm') {
+      ctx.fillStyle = '#6b4c2a';
+      ctx.fillRect(x0, y0, b.w, b.h);
+      ctx.strokeStyle = '#d4a348';
+      ctx.lineWidth = 2;
+      for (let fy = y0 + 8; fy < y0 + b.h - 4; fy += 10) {
+        ctx.beginPath(); ctx.moveTo(x0 + 6, fy); ctx.lineTo(x0 + b.w - 6, fy); ctx.stroke();
+      }
+      ctx.strokeStyle = teamCol;
+      ctx.strokeRect(x0, y0, b.w, b.h);
+    } else {
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fillRect(x0 + 6, y0 + 8, b.w, b.h);
+      // Walls
+      ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : (b.built ? '#cbb48a' : '#8a7352');
+      ctx.fillRect(x0, y0 + 10, b.w, b.h - 10);
+      ctx.strokeStyle = '#3b2b18';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x0, y0 + 10, b.w, b.h - 10);
+      // Pitched Roof
+      ctx.fillStyle = b.built ? roofCol : '#6b5b45';
+      ctx.beginPath();
+      ctx.moveTo(x0 - 4, y0 + 14);
+      ctx.lineTo(b.x, y0 - 8);
+      ctx.lineTo(x0 + b.w + 4, y0 + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Icon emblem
+      ctx.font = b.type === 'tc' ? '26px sans-serif' : '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(def.icon, b.x, b.y + 8);
+    }
+
+    // Construction progress or HP bar
+    if (!b.built) {
+      const pct = clamp(b.buildProgress / b.buildTime, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(x0, y0 - 14, b.w, 6);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(x0, y0 - 14, b.w * pct, 6);
+    } else if (b.hp < b.maxHp || sel) {
+      const pct = clamp(b.hp / b.maxHp, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(x0, y0 - 14, b.w, 5);
+      ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(x0, y0 - 14, b.w * pct, 5);
+    }
+
+    // Training progress bar
+    if (b.built && b.team === 0 && b.queue.length > 0) {
+      const uDef = UNITS[b.queue[0]];
+      const pct = clamp(1 - b.trainTimer / uDef.time, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.8)';
+      ctx.fillRect(x0, y0 + b.h + 3, b.w, 5);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(x0, y0 + b.h + 3, b.w * pct, 5);
+    }
+  }
+
+  function drawUnit(u) {
+    const def = UNITS[u.type];
+    const sel = G.selected.has(u.id);
+    const bob = (u.state === 'move' || u.state === 'attackMove' || u.state === 'gather' || u.state === 'return')
+      ? Math.sin(u.animPhase) * 2.2 : 0;
+
+    // Selection ring
+    if (sel) {
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(u.x, u.y + u.r * 0.45, u.r + 4, (u.r + 4) * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(u.x, u.y + u.r * 0.5, u.r * 0.9, u.r * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Unit body circle with team color
+    ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : (u.team === 0 ? '#2563eb' : '#dc2626');
+    ctx.beginPath();
+    ctx.arc(u.x, u.y - 2 + bob, u.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = u.team === 0 ? '#bfdbfe' : '#fecaca';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Unit icon
+    ctx.font = `${Math.round(u.r * 1.25)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.icon, u.x, u.y - 2 + bob);
+
+    // Carrying indicator for villager
+    if (u.carryAmt > 0) {
+      ctx.fillStyle = u.carryType === 'gold' ? '#facc15' : u.carryType === 'wood' ? '#84cc16' : u.carryType === 'stone' ? '#d4d4d8' : '#fb923c';
+      ctx.beginPath();
+      ctx.arc(u.x + u.r * 0.7, u.y - u.r * 0.6, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // HP bar if damaged or selected
+    if (u.hp < u.maxHp || sel) {
+      const bw = Math.max(22, u.r * 2);
+      const pct = clamp(u.hp / u.maxHp, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(u.x - bw / 2, u.y - u.r - 9, bw, 4);
+      ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444';
+      ctx.fillRect(u.x - bw / 2, u.y - u.r - 9, bw * pct, 4);
+    }
+  }
+
+  function drawMinimap() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    const sx = mw / WORLD_W, sy = mh / WORLD_H;
+
+    mctx.fillStyle = '#2d4623';
+    mctx.fillRect(0, 0, mw, mh);
+
+    // Resources
+    for (const r of G.resources) {
+      const fx = clamp(Math.floor(r.x / FOG_TILE), 0, FOG_COLS - 1);
+      const fy = clamp(Math.floor(r.y / FOG_TILE), 0, FOG_ROWS - 1);
+      if (G.fog[fy * FOG_COLS + fx] === 0) continue;
+      mctx.fillStyle = r.type === 'tree' ? '#17381f' : r.type === 'gold' ? '#facc15' : r.type === 'stone' ? '#a1a1aa' : '#fb7185';
+      mctx.fillRect(r.x * sx - 1, r.y * sy - 1, 2.5, 2.5);
+    }
+
+    // Buildings
+    for (const b of G.buildings) {
+      if (b.team === 1 && !isVisibleToPlayer(b.x, b.y)) continue;
+      mctx.fillStyle = b.team === 0 ? '#3b82f6' : '#ef4444';
+      mctx.fillRect(b.x * sx - 2.5, b.y * sy - 2.5, 5, 5);
+    }
+
+    // Units
+    for (const u of G.units) {
+      if (u.team === 1 && !isVisibleToPlayer(u.x, u.y)) continue;
+      mctx.fillStyle = u.team === 0 ? '#93c5fd' : '#fca5a5';
+      mctx.fillRect(u.x * sx - 1.2, u.y * sy - 1.2, 2.6, 2.6);
+    }
+
+    // Fog on minimap (coarse)
+    const tw = FOG_TILE * sx, th = FOG_TILE * sy;
+    for (let ty = 0; ty < FOG_ROWS; ty++) {
+      for (let tx = 0; tx < FOG_COLS; tx++) {
+        const f = G.fog[ty * FOG_COLS + tx];
+        if (f === 2) continue;
+        mctx.fillStyle = f === 0 ? 'rgba(8,10,8,0.92)' : 'rgba(8,10,8,0.42)';
+        mctx.fillRect(tx * tw, ty * th, tw + 0.6, th + 0.6);
+      }
+    }
+
+    // Camera viewport rect
+    const vx = (cam.x - viewW / (2 * cam.zoom)) * sx;
+    const vy = (cam.y - viewH / (2 * cam.zoom)) * sy;
+    const vw = (viewW / cam.zoom) * sx;
+    const vh = (viewH / cam.zoom) * sy;
+    mctx.strokeStyle = '#ffffff';
+    mctx.lineWidth = 1.2;
+    mctx.strokeRect(vx, vy, vw, vh);
+  }
+
+  // ==================== HUD REFRESH ====================
+  const formatTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  let lastHudSync = 0;
+  function refreshHUD(force = false) {
+    if (!G) return;
+    const p = G.players[0];
+    const pop = getPop(0);
+    document.getElementById('rFood').textContent = Math.floor(p.res.food);
+    document.getElementById('rWood').textContent = Math.floor(p.res.wood);
+    document.getElementById('rGold').textContent = Math.floor(p.res.gold);
+    document.getElementById('rStone').textContent = Math.floor(p.res.stone);
+    document.getElementById('rPop').textContent = `${pop.cur}/${pop.cap}`;
+    document.getElementById('agePill').textContent = p.agingTo > 0
+      ? `Lên Đời ${p.agingTo} (${Math.floor((p.ageProgress / AGE_COSTS[p.agingTo].time) * 100)}%)`
+      : AGE_NAMES[p.age];
+    document.getElementById('clockTxt').textContent = formatTime(G.time);
+
+    const idleVills = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle');
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager');
+    document.getElementById('idleCount').textContent = idleVills.length;
+    document.getElementById('armyCount').textContent = army.length;
+
+    if (!force) return;
+
+    // Selection panel
+    const selList = [];
+    for (const id of G.selected) {
+      const ent = findEntityById(id);
+      if (ent && ent.team === 0) selList.push(ent);
+    }
+
+    const selInfo = document.getElementById('selInfo');
+    const cmdPanel = document.getElementById('cmdPanel');
+    cmdPanel.innerHTML = '';
+
+    if (selList.length === 0) {
+      selInfo.classList.remove('show');
+      cmdPanel.classList.remove('show');
+      return;
+    }
+
+    selInfo.classList.add('show');
+    const first = selList[0];
+
+    const addBtn = (label, costStr, onClick, opts = {}) => {
+      const btn = document.createElement('button');
+      btn.className = 'cbtn' + (opts.disabled ? ' disabled' : '') + (opts.highlight ? ' highlight' : '');
+      btn.innerHTML = `<div class="cbtn-top"><span>${label}</span></div><div class="cbtn-cost">${costStr}</div>${opts.badge ? `<span class="q-pill">${opts.badge}</span>` : ''}`;
+      btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+      cmdPanel.appendChild(btn);
+    };
+
+    const fmtCost = (c) => {
+      const parts = [];
+      if (c.food) parts.push(`🥩${c.food}`);
+      if (c.wood) parts.push(`🪵${c.wood}`);
+      if (c.gold) parts.push(`🪙${c.gold}`);
+      if (c.stone) parts.push(`🪨${c.stone}`);
+      return parts.join(' ');
+    };
+
+    if (first.kind === 'building') {
+      const def = BUILDINGS[first.type];
+      document.getElementById('selName').textContent = `${def.icon} ${def.name}`;
+      document.getElementById('selStats').textContent = first.built
+        ? `HP ${Math.ceil(first.hp)}/${first.maxHp}${first.queue.length ? ` • Đang đẻ: ${first.queue.length}` : ''}`
+        : `Đang xây ${Math.floor((first.buildProgress / first.buildTime) * 100)}%`;
+
+      if (first.built) {
+        const trainBtn = (uType) => {
+          const uDef = UNITS[uType];
+          const c = unitCost(0, uType);
+          const locked = p.age < uDef.age;
+          const cnt = first.queue.filter(q => q === uType).length;
+          addBtn(
+            `${uDef.icon} ${uDef.name}`,
+            locked ? `🔒 Đời ${uDef.age}` : fmtCost(c),
+            () => queueUnit(first, uType),
+            { disabled: locked || !canAfford(0, c), badge: cnt > 0 ? cnt : 0 }
+          );
+        };
+
+        if (first.type === 'tc') {
+          trainBtn('villager');
+          if (p.age < 4 && p.agingTo === 0) {
+            const nc = AGE_COSTS[p.age + 1];
+            addBtn(`⬆️ Lên Đời ${p.age + 1}`, fmtCost(nc), () => startAgeUp(0), { highlight: canAfford(0, nc), disabled: !canAfford(0, nc) });
+          } else if (p.agingTo > 0) {
+            addBtn(`⏳ Đang lên Đời ${p.agingTo}`, `${Math.floor((p.ageProgress / AGE_COSTS[p.agingTo].time) * 100)}%`, () => {}, { highlight: true });
+          }
+        } else if (first.type === 'barracks') {
+          trainBtn('clubman');
+          trainBtn('swordsman');
+          if (p.atkBonus < 6) {
+            const c = { food: 120 + (p.atkBonus / 2) * 90, gold: 80 + (p.atkBonus / 2) * 70 };
+            addBtn(`🗡️ Công +2`, fmtCost(c), () => upgradeTech(0, 'atk'), { disabled: !canAfford(0, c) });
+          }
+          if (p.armorBonus < 3) {
+            const c = { food: 120 + p.armorBonus * 90, gold: 80 + p.armorBonus * 70 };
+            addBtn(`🛡️ Giáp +1`, fmtCost(c), () => upgradeTech(0, 'armor'), { disabled: !canAfford(0, c) });
+          }
+        } else if (first.type === 'archery') {
+          trainBtn('bowman');
+          trainBtn('cungR');
+        } else if (first.type === 'stable') {
+          trainBtn('scout');
+          trainBtn('cavalry');
+          trainBtn('elephant');
+        } else if (first.type === 'siege') {
+          trainBtn('catapult');
+          trainBtn('heavyCat');
+        }
+      }
+      if (cmdPanel.children.length > 0) cmdPanel.classList.add('show');
+      else cmdPanel.classList.remove('show');
+    } else {
+      // Units selected
+      const vills = selList.filter(u => u.type === 'villager');
+      if (selList.length === 1) {
+        const uDef = UNITS[first.type];
+        document.getElementById('selName').textContent = `${uDef.icon} ${uDef.name}`;
+        document.getElementById('selStats').textContent = `HP ${Math.ceil(first.hp)}/${first.maxHp} • Công ${uDef.atk + p.atkBonus} • Giáp ${uDef.armor + p.armorBonus}`;
+      } else {
+        document.getElementById('selName').textContent = `Đội quân (${selList.length} đơn vị)`;
+        document.getElementById('selStats').textContent = vills.length === selList.length ? 'Nông dân' : 'Chạm đất để di chuyển / chạm địch để đánh';
+      }
+
+      if (vills.length > 0 && vills.length === selList.length) {
+        const buildOrder = ['house', 'storage', 'farm', 'barracks', 'archery', 'stable', 'tower', 'siege'];
+        for (const bt of buildOrder) {
+          const bd = BUILDINGS[bt];
+          const locked = p.age < bd.age;
+          addBtn(
+            `${bd.icon} ${bd.name}`,
+            locked ? `🔒 Đời ${bd.age}` : fmtCost(bd.cost),
+            () => beginPlacement(bt),
+            { disabled: locked || !canAfford(0, bd.cost) }
+          );
+        }
+      } else {
+        addBtn('⚔️ Tấn công tới', attackMoveMode ? 'Chạm bản đồ...' : 'Đánh mọi địch', () => {
+          attackMoveMode = !attackMoveMode;
+          showToast(attackMoveMode ? 'Chạm điểm đến để Tấn Công Di Chuyển!' : 'Đã hủy Tấn công di chuyển');
+          refreshHUD(true);
+        }, { highlight: attackMoveMode });
+        addBtn('🛡️ Giữ vị trí', 'Đứng thủ', () => {
+          for (const u of selList) { u.state = 'hold'; u.targetId = null; }
+          sfx.click();
+          showToast('Đội quân đang giữ vị trí');
+        });
+        addBtn('⏹️ Dừng lại', 'Đứng yên', () => {
+          for (const u of selList) { u.state = 'idle'; u.targetId = null; }
+          sfx.click();
+        });
+      }
+      cmdPanel.classList.add('show');
+    }
+  }
+
+  // ==================== TOUCH & MOUSE INPUT ====================
+  let pointers = new Map();
+  let dragStart = null;
+  let camStart = null;
+  let dragMoved = false;
+  let dragBox = null;
+  let pinchDist0 = 0;
+  let pinchZoom0 = 1;
+  let lastTapTime = 0;
+  let lastTapId = null;
+
+  function handleWorldTap(sx, sy) {
+    if (!G || !running || paused) return;
+    ensureAudio();
+    const w = screenToWorld(sx, sy);
+
+    // Building placement tap
+    if (G.placing) {
+      G.placing.x = clamp(w.x, 40, WORLD_W - 40);
+      G.placing.y = clamp(w.y, 40, WORLD_H - 40);
+      G.placing.valid = isPlacementValid(G.placing.type, G.placing.x, G.placing.y);
+      sfx.click();
+      return;
+    }
+
+    // Attack-move mode
+    if (attackMoveMode) {
+      attackMoveMode = false;
+      const selUnits = G.units.filter(u => u.team === 0 && G.selected.has(u.id));
+      for (const u of selUnits) {
+        u.state = 'attackMove';
+        u.tx = w.x + (Math.random() - 0.5) * 30;
+        u.ty = w.y + (Math.random() - 0.5) * 30;
+        u.targetId = null;
+      }
+      addEffect('ring', w.x, w.y, '', '#ef4444');
+      sfx.move();
+      haptic('light');
+      refreshHUD(true);
+      return;
+    }
+
+    // Hit test entities
+    let hitUnit = null;
+    for (const u of G.units) {
+      if (u.team === 1 && !isVisibleToPlayer(u.x, u.y)) continue;
+      if (Math.hypot(w.x - u.x, w.y - u.y) <= u.r + 14 / cam.zoom) { hitUnit = u; break; }
+    }
+    let hitBuild = null;
+    if (!hitUnit) {
+      for (const b of G.buildings) {
+        if (b.team === 1 && !isVisibleToPlayer(b.x, b.y)) continue;
+        if (Math.abs(w.x - b.x) <= b.w / 2 + 8 && Math.abs(w.y - b.y) <= b.h / 2 + 8) { hitBuild = b; break; }
+      }
+    }
+    let hitRes = null;
+    if (!hitUnit && !hitBuild) {
+      for (const r of G.resources) {
+        if (Math.hypot(w.x - r.x, w.y - r.y) <= r.r + 14 / cam.zoom) { hitRes = r; break; }
+      }
+    }
+
+    const selUnits = G.units.filter(u => u.team === 0 && G.selected.has(u.id));
+    const selBuild = G.buildings.find(b => b.team === 0 && G.selected.has(b.id));
+
+    // If tapped own unit -> select it (or double-tap to select all of same type on screen)
+    if (hitUnit && hitUnit.team === 0) {
+      const now = performance.now();
+      if (lastTapId === hitUnit.id && now - lastTapTime < 350) {
+        G.selected.clear();
+        for (const u of G.units) {
+          if (u.team === 0 && u.type === hitUnit.type) {
+            const sc = worldToScreen(u.x, u.y);
+            if (sc.x >= 0 && sc.x <= viewW && sc.y >= 0 && sc.y <= viewH) G.selected.add(u.id);
+          }
+        }
+        showToast(`Đã chọn tất cả ${UNITS[hitUnit.type].name} trên màn hình!`);
+      } else {
+        G.selected.clear();
+        G.selected.add(hitUnit.id);
+      }
+      lastTapId = hitUnit.id;
+      lastTapTime = now;
+      sfx.click();
+      haptic('light');
+      refreshHUD(true);
+      return;
+    }
+
+    // If tapped own unbuilt building while villagers selected -> build it!
+    if (hitBuild && hitBuild.team === 0) {
+      if (!hitBuild.built && selUnits.some(u => u.type === 'villager')) {
+        for (const v of selUnits) {
+          if (v.type === 'villager') { v.state = 'build'; v.buildTargetId = hitBuild.id; v.resTargetId = null; }
+        }
+        addEffect('ring', hitBuild.x, hitBuild.y, '', '#facc15');
+        sfx.move();
+        return;
+      }
+      // If tapped own built farm while villagers selected -> farm it!
+      if (hitBuild.built && hitBuild.type === 'farm' && hitBuild.foodLeft > 0 && selUnits.some(u => u.type === 'villager')) {
+        for (const v of selUnits) {
+          if (v.type === 'villager') { v.state = 'gather'; v.resTargetId = hitBuild.id; v.buildTargetId = null; }
+        }
+        addEffect('ring', hitBuild.x, hitBuild.y, '', '#facc15');
+        sfx.move();
+        return;
+      }
+      G.selected.clear();
+      G.selected.add(hitBuild.id);
+      sfx.click();
+      haptic('light');
+      refreshHUD(true);
+      return;
+    }
+
+    // Commands for selected units
+    if (selUnits.length > 0) {
+      if (hitUnit && hitUnit.team === 1) {
+        for (const u of selUnits) { u.state = 'attack'; u.targetId = hitUnit.id; }
+        addEffect('ring', hitUnit.x, hitUnit.y, '', '#ef4444');
+        sfx.move();
+        haptic('light');
+        return;
+      }
+      if (hitBuild && hitBuild.team === 1) {
+        for (const u of selUnits) { u.state = 'attack'; u.targetId = hitBuild.id; }
+        addEffect('ring', hitBuild.x, hitBuild.y, '', '#ef4444');
+        sfx.move();
+        haptic('light');
+        return;
+      }
+      if (hitRes && selUnits.some(u => u.type === 'villager')) {
+        for (const u of selUnits) {
+          if (u.type === 'villager') {
+            u.state = 'gather';
+            u.resTargetId = hitRes.id;
+            u.buildTargetId = null;
+          } else {
+            u.state = 'move';
+            u.tx = w.x; u.ty = w.y;
+          }
+        }
+        addEffect('ring', hitRes.x, hitRes.y, '', '#facc15');
+        sfx.move();
+        haptic('light');
+        return;
+      }
+      // Move command in neat formation
+      const cols = Math.ceil(Math.sqrt(selUnits.length));
+      selUnits.forEach((u, idx) => {
+        const ox = ((idx % cols) - (cols - 1) / 2) * 28;
+        const oy = (Math.floor(idx / cols) - Math.floor((selUnits.length - 1) / cols) / 2) * 28;
+        u.state = 'move';
+        u.tx = clamp(w.x + ox, 30, WORLD_W - 30);
+        u.ty = clamp(w.y + oy, 30, WORLD_H - 30);
+        u.targetId = null;
+        u.resTargetId = null;
+        u.buildTargetId = null;
+      });
+      addEffect('ring', w.x, w.y, '', '#4ade80');
+      sfx.move();
+      haptic('light');
+      return;
+    }
+
+    // If a production building is selected, tapping ground sets its Rally Point
+    if (selBuild && selBuild.built && ['tc', 'barracks', 'archery', 'stable', 'siege'].includes(selBuild.type)) {
+      selBuild.rallyX = clamp(w.x, 30, WORLD_W - 30);
+      selBuild.rallyY = clamp(w.y, 30, WORLD_H - 30);
+      addEffect('ring', selBuild.rallyX, selBuild.rallyY, '', '#4ade80');
+      sfx.click();
+      showToast('Đã đặt điểm tập kết quân!');
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!running || paused) return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragStart = { x: e.clientX, y: e.clientY };
+      camStart = { x: cam.x, y: cam.y };
+      dragMoved = false;
+      if (boxSelectMode && !G.placing) {
+        dragBox = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+      }
+    } else if (pointers.size === 2) {
+      dragBox = null;
+      const pts = [...pointers.values()];
+      pinchDist0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      pinchZoom0 = cam.zoom;
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1 && dragStart) {
+      const dx = e.clientX - dragStart.x;
+      const dy = e.clientY - dragStart.y;
+      if (Math.hypot(dx, dy) > 8) dragMoved = true;
+
+      if (dragBox) {
+        dragBox.x1 = e.clientX;
+        dragBox.y1 = e.clientY;
+      } else if (G.placing && dragMoved) {
+        const w = screenToWorld(e.clientX, e.clientY);
+        G.placing.x = clamp(w.x, 40, WORLD_W - 40);
+        G.placing.y = clamp(w.y, 40, WORLD_H - 40);
+        G.placing.valid = isPlacementValid(G.placing.type, G.placing.x, G.placing.y);
+      } else if (dragMoved && camStart) {
+        cam.x = camStart.x - dx / cam.zoom;
+        cam.y = camStart.y - dy / cam.zoom;
+        clampCam();
+      }
+    } else if (pointers.size === 2 && pinchDist0 > 10) {
+      const pts = [...pointers.values()];
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      cam.zoom = pinchZoom0 * (d / pinchDist0);
+      clampCam();
+      dragMoved = true;
+    }
+  });
+
+  const endPointer = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+
+    if (dragBox && pointers.size === 0) {
+      const w0 = screenToWorld(Math.min(dragBox.x0, dragBox.x1), Math.min(dragBox.y0, dragBox.y1));
+      const w1 = screenToWorld(Math.max(dragBox.x0, dragBox.x1), Math.max(dragBox.y0, dragBox.y1));
+      if (Math.abs(dragBox.x1 - dragBox.x0) > 12 || Math.abs(dragBox.y1 - dragBox.y0) > 12) {
+        G.selected.clear();
+        for (const u of G.units) {
+          if (u.team === 0 && u.x >= w0.x && u.x <= w1.x && u.y >= w0.y && u.y <= w1.y) {
+            G.selected.add(u.id);
+          }
+        }
+        // Prefer military if mixed with villagers
+        const hasMil = [...G.selected].some(id => { const u = findEntityById(id); return u && u.type !== 'villager'; });
+        if (hasMil) {
+          for (const id of [...G.selected]) {
+            const u = findEntityById(id);
+            if (u && u.type === 'villager') G.selected.delete(id);
+          }
+        }
+        if (G.selected.size > 0) {
+          sfx.click();
+          haptic('medium');
+          boxSelectMode = false;
+          document.getElementById('btnBox').classList.remove('active');
+        }
+        refreshHUD(true);
+      } else {
+        handleWorldTap(e.clientX, e.clientY);
+      }
+      dragBox = null;
+      dragStart = null;
+      return;
+    }
+
+    if (!dragMoved && pointers.size === 0) {
+      handleWorldTap(e.clientX, e.clientY);
+    }
+    if (pointers.size === 0) { dragStart = null; camStart = null; }
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  // Mouse wheel zoom (for desktop testing)
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cam.zoom *= e.deltaY < 0 ? 1.1 : 0.91;
+    clampCam();
+  }, { passive: false });
+
+  // Minimap touch & drag
+  let miniDragging = false;
+  const moveCamFromMini = (e) => {
+    const rect = miniCanvas.getBoundingClientRect();
+    const rx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const ry = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+    cam.x = rx * WORLD_W;
+    cam.y = ry * WORLD_H;
+    clampCam();
+  };
+  miniCanvas.addEventListener('pointerdown', (e) => { e.stopPropagation(); miniDragging = true; moveCamFromMini(e); });
+  miniCanvas.addEventListener('pointermove', (e) => { if (miniDragging) { e.stopPropagation(); moveCamFromMini(e); } });
+  window.addEventListener('pointerup', () => { miniDragging = false; });
+
+  // ==================== UI BUTTON HANDLERS ====================
+  let idleCycle = 0;
+  document.getElementById('btnIdle').addEventListener('click', () => {
+    if (!G) return;
+    const idle = G.units.filter(u => u.team === 0 && u.type === 'villager' && u.state === 'idle');
+    if (idle.length === 0) { showToast('Tất cả nông dân đều đang làm việc!'); return; }
+    const v = idle[idleCycle++ % idle.length];
+    cam.x = v.x; cam.y = v.y; clampCam();
+    G.selected.clear(); G.selected.add(v.id);
+    sfx.click(); haptic('light');
+    refreshHUD(true);
+  });
+
+  document.getElementById('btnArmy').addEventListener('click', () => {
+    if (!G) return;
+    const army = G.units.filter(u => u.team === 0 && u.type !== 'villager');
+    if (army.length === 0) { showToast('Chưa có quân chiến đấu! Hãy xây Trại Lính.'); return; }
+    G.selected.clear();
+    let ax = 0, ay = 0;
+    for (const u of army) { G.selected.add(u.id); ax += u.x; ay += u.y; }
+    cam.x = ax / army.length; cam.y = ay / army.length; clampCam();
+    sfx.click(); haptic('medium');
+    showToast(`Đã chọn toàn bộ ${army.length} quân chiến đấu!`);
+    refreshHUD(true);
+  });
+
+  document.getElementById('btnBox').addEventListener('click', () => {
+    boxSelectMode = !boxSelectMode;
+    document.getElementById('btnBox').classList.toggle('active', boxSelectMode);
+    sfx.click(); haptic('light');
+    if (boxSelectMode) showToast('Kéo ngón tay để khoanh chọn nhiều quân!');
+  });
+
+  document.getElementById('btnTC').addEventListener('click', () => {
+    if (!G) return;
+    const tc = G.buildings.find(b => b.team === 0 && b.type === 'tc');
+    if (!tc) return;
+    cam.x = tc.x; cam.y = tc.y; clampCam();
+    G.selected.clear(); G.selected.add(tc.id);
+    sfx.click(); haptic('light');
+    refreshHUD(true);
+  });
+
+  const speeds = [1, 1.5, 2];
+  document.getElementById('btnSpeed').addEventListener('click', () => {
+    const idx = (speeds.indexOf(gameSpeed) + 1) % speeds.length;
+    gameSpeed = speeds[idx];
+    document.getElementById('btnSpeed').textContent = `${gameSpeed}x`;
+    sfx.click();
+  });
+
+  document.getElementById('btnMute').addEventListener('click', () => {
+    muted = !muted;
+    document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
+  });
+
+  document.getElementById('btnPause').addEventListener('click', () => {
+    if (!running) return;
+    paused = true;
+    document.getElementById('pauseMeta').textContent = `${CIVS[selectedCiv].name} • ${AGE_NAMES[G.players[0].age]} • ${formatTime(G.time)}`;
+    document.getElementById('pauseOverlay').classList.remove('hidden');
+  });
+
+  document.getElementById('btnPlaceOk').addEventListener('click', confirmPlacement);
+  document.getElementById('btnPlaceCancel').addEventListener('click', cancelPlacement);
+
+  // Start menu selectors
+  document.querySelectorAll('#civGrid .opt-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#civGrid .opt-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedCiv = el.dataset.civ;
+      haptic('light');
+    });
+  });
+  document.querySelectorAll('#diffRow .opt-btn').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#diffRow .opt-btn').forEach(b => b.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedDiff = el.dataset.diff;
+      haptic('light');
+    });
+  });
+
+  document.getElementById('btnStartGame').addEventListener('click', () => {
+    ensureAudio();
+    document.getElementById('startOverlay').classList.add('hidden');
+    initGame();
+  });
+
+  let tipsReturnTo = 'startOverlay';
+  document.getElementById('btnShowTips').addEventListener('click', () => {
+    tipsReturnTo = 'startOverlay';
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('tipsOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnPauseTips').addEventListener('click', () => {
+    tipsReturnTo = 'pauseOverlay';
+    document.getElementById('pauseOverlay').classList.add('hidden');
+    document.getElementById('tipsOverlay').classList.remove('hidden');
+  });
+  document.getElementById('btnCloseTips').addEventListener('click', () => {
+    document.getElementById('tipsOverlay').classList.add('hidden');
+    document.getElementById(tipsReturnTo).classList.remove('hidden');
+  });
+  document.getElementById('btnResume').addEventListener('click', () => {
+    paused = false;
+    document.getElementById('pauseOverlay').classList.add('hidden');
+  });
+  document.getElementById('btnRestart').addEventListener('click', () => {
+    document.getElementById('pauseOverlay').classList.add('hidden');
+    document.getElementById('startOverlay').classList.remove('hidden');
+    running = false;
+  });
+  document.getElementById('btnPlayAgain').addEventListener('click', () => {
+    document.getElementById('endOverlay').classList.add('hidden');
+    document.getElementById('startOverlay').classList.remove('hidden');
+  });
+
+  // ==================== MAIN LOOP ====================
+  let lastTs = performance.now();
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (G && running && !paused) {
+      const dt = rawDt * gameSpeed;
+      G.time += dt;
+      updateUnits(dt);
+      updateBuildings(dt);
+      updateProjectiles(dt);
+      updateResources(dt);
+      updateEffects(dt);
+      updateAI(dt);
+      checkVictory();
+
+      fogTick += rawDt;
+      if (fogTick >= 0.25) {
+        fogTick = 0;
+        updateFog();
+      }
+      lastHudSync += rawDt;
+      if (lastHudSync >= 0.25) {
+        lastHudSync = 0;
+        refreshHUD(false);
+      }
+    }
+
+    if (G) {
+      drawWorld();
+      drawMinimap();
+    }
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
