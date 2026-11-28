@@ -1,0 +1,65 @@
+name: Build De Che Mobile IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          curl -fsSL "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip" -o /tmp/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d "$HOME/.local"
+          chmod +x "$HOME/.local/xcodegen/bin/xcodegen"
+          echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/xcodegen/bin/xcodegen" --version
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build & Archive Unsigned
+        run: |
+          xcodebuild archive \
+            -project DeCheMobile.xcodeproj \
+            -scheme DeCheMobile \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$PWD/build/DeCheMobile.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tail -n 100
+
+      - name: Package IPA
+        run: |
+          mkdir -p "$PWD/build/Payload"
+          cp -R "$PWD/build/DeCheMobile.xcarchive/Products/Applications/DeCheMobile.app" "$PWD/build/Payload/"
+          (cd "$PWD/build" && zip -r -9 DeCheMobile.ipa Payload)
+          ls -lh "$PWD/build/DeCheMobile.ipa"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeCheMobile-IPA
+          path: build/DeCheMobile.ipa
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: De Che Mobile v1.0.${{ github.run_number }}
+          files: build/DeCheMobile.ipa
