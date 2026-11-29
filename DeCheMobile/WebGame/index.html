@@ -238,23 +238,39 @@
 
   #cmdPanel {
     display: none;
-    flex-wrap: wrap;
-    gap: 5px;
-    background: linear-gradient(180deg, #523d26 0%, #312315 100%);
-    border: 2px solid #8f7245;
-    border-radius: 7px;
-    padding: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 3px;
+    background: linear-gradient(180deg, rgba(82,61,38,0.92) 0%, rgba(49,35,21,0.94) 100%);
+    border: 1.5px solid #8f7245;
+    border-radius: 6px;
+    padding: 3px;
     pointer-events: auto;
-    box-shadow: inset 0 1px 0 rgba(255,232,175,0.28), 0 6px 18px rgba(0,0,0,0.68);
+    box-shadow: inset 0 1px 0 rgba(255,232,175,0.25), 0 4px 12px rgba(0,0,0,0.6);
   }
+  #cmdPanel::-webkit-scrollbar { display: none; }
   #cmdPanel.show { display: flex; }
+  #cmdPanel.collapsed { display: none !important; }
+  .toggle-panel-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid #a88852;
+    color: #f3cc6b;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 16px;
+    cursor: pointer;
+  }
   .cbtn {
     position: relative;
-    min-width: 64px;
+    min-width: 54px; flex-shrink: 0;
     background: linear-gradient(180deg, #745938 0%, #46331e 100%);
     border: 1.5px solid #b8965d;
     border-radius: 5px;
-    padding: 3px 5px;
+    padding: 2px 5px;
     color: #fff6e0;
     text-align: left;
     display: flex;
@@ -270,15 +286,15 @@
     background: linear-gradient(180deg, #b88224, #6e4a0d);
   }
   .cbtn-row { display: flex; align-items: center; gap: 5px; }
-  .cbtn-thumb { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1px #000); }
+  .cbtn-thumb { width: 17px; height: 17px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1px #000); }
   .cbtn-top {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 900;
     text-shadow: 0 1px 2px #000;
     white-space: nowrap;
   }
   .cbtn-cost {
-    font-size: 9.5px;
+    font-size: 8.5px;
     color: #f0dfb8;
     font-weight: 700;
     white-space: nowrap;
@@ -456,6 +472,7 @@
     <button class="qbtn" id="btnIdle">Dân<span class="badge" id="idleCount">0</span></button>
     <button class="qbtn" id="btnArmy">Quân<span class="badge blue" id="armyCount">0</span></button>
     <button class="qbtn" id="btnBox">Khoanh</button>
+    <button class="qbtn" id="btnSuper" title="Bật/Tắt Siêu Nhân">⚡</button>
     <button class="qbtn" id="btnTC">BN</button>
     <button class="qbtn" id="btnSpeed">1x</button>
     <button class="qbtn" id="btnMute">🔊</button>
@@ -475,6 +492,7 @@
   <div id="selInfo">
     <span id="selName">Nhà Chính (BN)</span>
     <span id="selStats">HP 900/900</span>
+    <button class="toggle-panel-btn" id="btnToggleCmd" title="Thu gọn/mở bảng lệnh">▼</button>
   </div>
   <div id="cmdPanel"></div>
 </div>
@@ -660,7 +678,8 @@
     cavalry:  { name: 'Ngựa Chém',  hp: 155, atk: 18, armor: 3, range: 28,  speed: 108, rate: 0.95, vision: 245, r: 15, age: 3, cost: { food: 75, gold: 65 },   time: 8.0 },
     elephant: { name: 'Voi Thần',   hp: 380, atk: 28, armor: 5, range: 36,  speed: 62,  rate: 1.25, vision: 235, r: 21, age: 4, cost: { food: 140, gold: 80 },  time: 10.5, splash: 44, isElephant: true },
     catapult: { name: 'Pháo Đá',    hp: 120, atk: 42, armor: 1, range: 270, speed: 46,  rate: 2.8,  vision: 295, r: 17, age: 3, cost: { wood: 140, gold: 100 }, time: 11.0, ranged: 'rock', splash: 56, bonusBuilding: 2.2 },
-    heavyCat: { name: 'Pháo Thần',  hp: 165, atk: 65, armor: 2, range: 300, speed: 48,  rate: 2.6,  vision: 315, r: 18, age: 4, cost: { wood: 170, gold: 140 }, time: 12.5, ranged: 'rock', splash: 70, bonusBuilding: 2.6 }
+    heavyCat: { name: 'Pháo Thần',  hp: 165, atk: 65, armor: 2, range: 300, speed: 48,  rate: 2.6,  vision: 315, r: 18, age: 4, cost: { wood: 170, gold: 140 }, time: 12.5, ranged: 'rock', splash: 70, bonusBuilding: 2.6 },
+    superman: { name: 'Siêu Nhân',  hp: 9999, atk: 999, armor: 999, range: 32, speed: 680, rate: 0.14, vision: 360, r: 16, age: 1, cost: {}, time: 1, isSuperman: true }
   };
 
 
@@ -735,6 +754,7 @@
     ['b_tc_persian_1', 'assets/buildings/tc_persian_red.png'],
     ['b_tc_assyrian_0', 'assets/buildings/tc_assyrian_blue.png'],
     ['b_tc_assyrian_1', 'assets/buildings/tc_assyrian_red.png'],
+    ['u_superman_0', 'assets/characters/superman_blue.png'],
     ['t_deer', 'assets/terrain/deer.png']
   ];
   for (const [k, src] of SPRITE_KEYS) {
@@ -773,7 +793,7 @@
 
   const UNIT_DRAW_H = {
     villager: 40, clubman: 38, swordsman: 44, bowman: 41,
-    scout: 48, cavalry: 55, cungR: 54, elephant: 74, catapult: 52, heavyCat: 60
+    scout: 48, cavalry: 55, cungR: 54, elephant: 74, catapult: 52, heavyCat: 60, superman: 58
   };
   const BUILD_DRAW_W = {
     tc: 175, house: 84, storage: 98, farm: 94, barracks: 132, archery: 126, stable: 132, tower: 76, siege: 128
@@ -833,6 +853,8 @@
   let running = false;
   let boxSelectMode = false;
   let attackMoveMode = false;
+  let supermanActive = false;
+  let cmdCollapsed = false;
   let nextId = 1;
   let G = null;
 
@@ -1019,6 +1041,8 @@
     boxSelectMode = false;
     attackMoveMode = false;
     document.getElementById('btnBox').classList.remove('active');
+    supermanActive = false;
+    document.getElementById('btnSuper').classList.remove('active');
     document.getElementById('placeBar').classList.remove('show');
     paused = false;
     running = true;
@@ -1030,7 +1054,7 @@
   // ==================== HELPERS & COMMANDS ====================
   const getPop = (team) => {
     let cur = 0, cap = 0;
-    for (const u of G.units) if (u.team === team) cur++;
+    for (const u of G.units) if (u.team === team && u.type !== 'superman') cur++;
     for (const b of G.buildings) {
       if (b.team === team) {
         if (b.built) cap += BUILDINGS[b.type].pop;
@@ -1190,8 +1214,12 @@
   // ==================== SIMULATION ====================
   function dealDamage(attacker, target, rawDmg) {
     if (!target || target.hp <= 0) return;
+    if (target.kind === 'unit' && target.type === 'superman') return; // Bất tử, không mất máu!
     let dmg = rawDmg;
-    if (target.kind === 'unit') {
+    if (attacker && attacker.kind === 'unit' && attacker.type === 'superman') {
+      // Đúng 3 cú đấm là mục tiêu mất hết máu (bỏ qua giáp)
+      dmg = Math.ceil(target.maxHp / 3);
+    } else if (target.kind === 'unit') {
       const armor = UNITS[target.type].armor + G.players[target.team].armorBonus;
       dmg = Math.max(2, dmg - armor);
     } else if (target.kind === 'building' && attacker && attacker.kind === 'unit') {
@@ -1240,7 +1268,34 @@
       if (u.atkSwing > 0) u.atkSwing = Math.max(0, u.atkSwing - dt * 4.5);
       u.isWorking = false;
 
-      if (!def.isVillager && (u.state === 'idle' || u.state === 'attackMove' || u.state === 'hold')) {
+      if (def.isSuperman) {
+        // Quét toàn bộ quân địch & nhà địch đang hiện trong vùng sáng mà quân ta nhìn thấy
+        let curTgt = findEntityById(u.targetId);
+        if (!curTgt || curTgt.hp <= 0 || !isVisibleToPlayer(curTgt.x, curTgt.y)) {
+          let best = null, bestD = 999999;
+          for (const e of G.units) {
+            if (e.team !== u.team && e.hp > 0 && isVisibleToPlayer(e.x, e.y)) {
+              const d = dist(u, e);
+              if (d < bestD) { bestD = d; best = e; }
+            }
+          }
+          if (!best) {
+            for (const b of G.buildings) {
+              if (b.team !== u.team && b.hp > 0 && isVisibleToPlayer(b.x, b.y)) {
+                const d = dist(u, b);
+                if (d < bestD) { bestD = d; best = b; }
+              }
+            }
+          }
+          if (best) {
+            u.targetId = best.id;
+            u.state = 'attack';
+          } else {
+            u.targetId = null;
+            if (u.state === 'attack') u.state = 'idle';
+          }
+        }
+      } else if (!def.isVillager && (u.state === 'idle' || u.state === 'attackMove' || u.state === 'hold')) {
         const searchR = u.state === 'hold' ? def.range + 10 : Math.max(def.vision * 0.85, def.range + 40);
         const enemy = findNearestEnemy(u, searchR);
         if (enemy) {
@@ -1359,8 +1414,19 @@
             if (u.state === 'hold') u.targetId = null;
             else {
               const td = dist(u, tgt);
-              u.x += ((tgt.x - u.x) / td) * speed * dt; u.y += ((tgt.y - u.y) / td) * speed * dt;
-              u.facing = tgt.x >= u.x ? 1 : -1; u.animPhase += dt * 12;
+              if (def.isSuperman) {
+                // Tiếp cận siêu tốc gần như tức thì + vệt năng lượng vàng
+                const step = Math.min(td - tgtRad - 12, Math.max(speed * dt, td * 0.42));
+                if (step > 0) {
+                  addEffect('spark', u.x, u.y - 14, '', '#facc15');
+                  u.x += ((tgt.x - u.x) / td) * step;
+                  u.y += ((tgt.y - u.y) / td) * step;
+                }
+                u.facing = tgt.x >= u.x ? 1 : -1; u.animPhase += dt * 20;
+              } else {
+                u.x += ((tgt.x - u.x) / td) * speed * dt; u.y += ((tgt.y - u.y) / td) * speed * dt;
+                u.facing = tgt.x >= u.x ? 1 : -1; u.animPhase += dt * 12;
+              }
             }
           } else {
             u.facing = tgt.x >= u.x ? 1 : -1;
@@ -1383,6 +1449,10 @@
                 }
               } else {
                 dealDamage(u, tgt, totalAtk);
+                if (def.isSuperman) {
+                  addEffect('ring', tgt.x, tgt.y - 6, '', '#facc15');
+                  addEffect('spark', tgt.x, tgt.y - 10, '', '#fbbf24');
+                }
                 if (def.splash) {
                   for (const o of G.units) {
                     if (o.team !== u.team && o.id !== tgt.id && o.hp > 0 && dist(tgt, o) <= def.splash) {
@@ -1840,6 +1910,16 @@
       }
     }
 
+    if (u.type === 'superman') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, u.r + 6, (u.r + 6) * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
     if (sel) {
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 1.9;
@@ -2427,7 +2507,9 @@
         for (const u of G.units) if (u.team === 0 && u.x >= w0.x && u.x <= w1.x && u.y >= w0.y && u.y <= w1.y) G.selected.add(u.id);
         const hasMil = [...G.selected].some(id => { const u = findEntityById(id); return u && u.type !== 'villager'; });
         if (hasMil) for (const id of [...G.selected]) { const u = findEntityById(id); if (u && u.type === 'villager') G.selected.delete(id); }
-        if (G.selected.size > 0) { sfx.click(); haptic('medium'); boxSelectMode = false; document.getElementById('btnBox').classList.remove('active'); }
+        if (G.selected.size > 0) { sfx.click(); haptic('medium'); boxSelectMode = false; document.getElementById('btnBox').classList.remove('active');
+    supermanActive = false;
+    document.getElementById('btnSuper').classList.remove('active'); }
         refreshHUD(true);
       } else handleWorldTap(e.clientX, e.clientY);
       dragBox = null; dragStart = null; return;
@@ -2481,6 +2563,67 @@
     sfx.click(); haptic('light');
     if (boxSelectMode) showToast('Kéo ngón tay để khoanh chọn nhiều quân!');
   });
+
+  document.getElementById('btnSuper').addEventListener('click', () => {
+    if (!G || !running) return;
+    ensureAudio();
+    supermanActive = !supermanActive;
+    document.getElementById('btnSuper').classList.toggle('active', supermanActive);
+    if (supermanActive) {
+      const existing = G.units.find(u => u.team === 0 && u.type === 'superman');
+      if (!existing) {
+        const tc = G.buildings.find(b => b.team === 0 && b.type === 'tc');
+        const sx = tc ? tc.x + 88 : cam.x;
+        const sy = tc ? tc.y + 52 : cam.y;
+        const sm = spawnUnit(0, 'superman', sx, sy);
+        addEffect('ring', sm.x, sm.y, '', '#facc15');
+        addEffect('boom', sm.x, sm.y, '', '#fde047');
+        sfx.ageUp(); haptic('heavy');
+        showToast('⚡ SIÊU NHÂN xuất trận! Tự động săn mọi địch trong vùng sáng!');
+      }
+    } else {
+      for (const u of G.units) {
+        if (u.team === 0 && u.type === 'superman') {
+          addEffect('ring', u.x, u.y, '', '#60a5fa');
+          G.selected.delete(u.id);
+        }
+      }
+      G.units = G.units.filter(u => !(u.team === 0 && u.type === 'superman'));
+      sfx.click(); haptic('light');
+      showToast('Đã tắt chế độ Siêu Nhân');
+    }
+    refreshHUD(true);
+  });
+
+  document.getElementById('btnToggleCmd').addEventListener('click', (e) => {
+    e.stopPropagation();
+    cmdCollapsed = !cmdCollapsed;
+    document.getElementById('cmdPanel').classList.toggle('collapsed', cmdCollapsed);
+    document.getElementById('btnToggleCmd').textContent = cmdCollapsed ? '▲' : '▼';
+    sfx.click();
+  });
+
+  // Cho phép kéo bản đồ mượt ngay cả khi chạm vào vùng bảng lệnh phía dưới (trừ khi vuốt ngang thanh cuộn nút)
+  let hudPan = null;
+  const bottomLeftEl = document.getElementById('bottomLeft');
+  bottomLeftEl.addEventListener('pointerdown', (e) => {
+    if (!running || paused) return;
+    hudPan = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, active: false };
+  }, { passive: true });
+  bottomLeftEl.addEventListener('pointermove', (e) => {
+    if (!hudPan) return;
+    const dx = e.clientX - hudPan.x, dy = e.clientY - hudPan.y;
+    // Nếu kéo dọc hoặc kéo mạnh ngoài thanh cuộn ngang -> trượt bản đồ mượt!
+    if (!hudPan.active && (Math.abs(dy) > 10 || (Math.abs(dx) > 14 && e.target.id === 'selInfo'))) {
+      hudPan.active = true;
+    }
+    if (hudPan.active) {
+      cam.x = hudPan.cx - dx / cam.zoom;
+      cam.y = hudPan.cy - dy / cam.zoom;
+      clampCam();
+    }
+  }, { passive: true });
+  window.addEventListener('pointerup', () => { hudPan = null; }, { passive: true });
 
   document.getElementById('btnTC').addEventListener('click', () => {
     if (!G) return;
