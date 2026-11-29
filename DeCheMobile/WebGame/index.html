@@ -268,6 +268,8 @@
     border-color: #ffe28a;
     background: linear-gradient(180deg, #b88224, #6e4a0d);
   }
+  .cbtn-row { display: flex; align-items: center; gap: 5px; }
+  .cbtn-thumb { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1px 1px #000); }
   .cbtn-top {
     font-size: 11px;
     font-weight: 900;
@@ -484,7 +486,7 @@
 <div class="overlay" id="startOverlay">
   <div class="card">
     <div class="title-logo">ĐẾ CHẾ MOBILE • RISE OF ROME</div>
-    <div class="subtitle">Đồ họa 2.5D Isometric chuẩn AOE • 4 Thời Kỳ • Tối ưu cảm ứng iPhone</div>
+    <div class="subtitle">Bản Sprite Thật Chuẩn Đế Chế 1 • 4 Thời Kỳ • Tối ưu cảm ứng iPhone</div>
 
     <div class="sec-lbl">1. Chọn Quân (Nền Văn Minh)</div>
     <div class="civ-grid" id="civGrid">
@@ -658,6 +660,75 @@
     elephant: { name: 'Voi Thần',   hp: 380, atk: 28, armor: 5, range: 36,  speed: 62,  rate: 1.25, vision: 235, r: 21, age: 4, cost: { food: 140, gold: 80 },  time: 10.5, splash: 44, isElephant: true },
     catapult: { name: 'Pháo Đá',    hp: 120, atk: 42, armor: 1, range: 270, speed: 46,  rate: 2.8,  vision: 295, r: 17, age: 3, cost: { wood: 140, gold: 100 }, time: 11.0, ranged: 'rock', splash: 56, bonusBuilding: 2.2 },
     heavyCat: { name: 'Pháo Thần',  hp: 165, atk: 65, armor: 2, range: 300, speed: 48,  rate: 2.6,  vision: 315, r: 18, age: 4, cost: { wood: 170, gold: 140 }, time: 12.5, ranged: 'rock', splash: 70, bonusBuilding: 2.6 }
+  };
+
+
+  // ==================== REAL PNG SPRITE LOADER ====================
+  const SPRITES = {};
+  const SPRITE_KEYS = [
+    ['u_villager_0', 'assets/characters/villager_blue.png'],
+    ['u_villager_1', 'assets/characters/villager_red.png'],
+    ['u_swordsman_0', 'assets/characters/swordsman_blue.png'],
+    ['u_swordsman_1', 'assets/characters/swordsman_red.png'],
+    ['u_bowman_0', 'assets/characters/bowman_blue.png'],
+    ['u_bowman_1', 'assets/characters/bowman_red.png'],
+    ['u_cavalry_0', 'assets/characters/cavalry_blue.png'],
+    ['u_cavalry_1', 'assets/characters/cavalry_red.png'],
+    ['u_cungR_0', 'assets/characters/cungR_blue.png'],
+    ['u_cungR_1', 'assets/characters/cungR_red.png'],
+    ['u_elephant_0', 'assets/characters/elephant_blue.png'],
+    ['u_elephant_1', 'assets/characters/elephant_red.png'],
+    ['u_catapult_0', 'assets/characters/catapult_blue.png'],
+    ['u_catapult_1', 'assets/characters/catapult_red.png'],
+    ['b_tc_0', 'assets/buildings/tc_blue.png'],
+    ['b_tc_1', 'assets/buildings/tc_red.png'],
+    ['b_house_0', 'assets/buildings/house_blue.png'],
+    ['b_house_1', 'assets/buildings/house_red.png'],
+    ['b_storage_0', 'assets/buildings/storage_blue.png'],
+    ['b_storage_1', 'assets/buildings/storage_red.png'],
+    ['b_barracks_0', 'assets/buildings/barracks_blue.png'],
+    ['b_barracks_1', 'assets/buildings/barracks_red.png'],
+    ['b_archery_0', 'assets/buildings/archery_blue.png'],
+    ['b_archery_1', 'assets/buildings/archery_red.png'],
+    ['b_stable_0', 'assets/buildings/stable_blue.png'],
+    ['b_stable_1', 'assets/buildings/stable_red.png'],
+    ['b_tower_0', 'assets/buildings/tower_blue.png'],
+    ['b_tower_1', 'assets/buildings/tower_red.png'],
+    ['b_siege_0', 'assets/buildings/siege_blue.png'],
+    ['b_siege_1', 'assets/buildings/siege_red.png'],
+    ['b_farm', 'assets/buildings/farm.png'],
+    ['t_pine_tree', 'assets/terrain/pine_tree.png'],
+    ['t_oak_tree', 'assets/terrain/oak_tree.png'],
+    ['t_berry', 'assets/terrain/berry.png'],
+    ['t_gold', 'assets/terrain/gold.png'],
+    ['t_stone', 'assets/terrain/stone.png'],
+    ['t_deer', 'assets/terrain/deer.png']
+  ];
+  for (const [k, src] of SPRITE_KEYS) {
+    const img = new Image();
+    img.src = src;
+    SPRITES[k] = img;
+  }
+  const spriteReady = (key) => {
+    const im = SPRITES[key];
+    return im && im.complete && im.naturalWidth > 0 ? im : null;
+  };
+  const unitSpriteKey = (type, team) => {
+    const map = { clubman: 'swordsman', scout: 'cavalry', heavyCat: 'catapult' };
+    return `u_${map[type] || type}_${team}`;
+  };
+  const unitSpritePath = (type) => {
+    const map = { clubman: 'swordsman', scout: 'cavalry', heavyCat: 'catapult' };
+    return `assets/characters/${map[type] || type}_blue.png`;
+  };
+  const buildingSpritePath = (type) => type === 'farm' ? 'assets/buildings/farm.png' : `assets/buildings/${type}_blue.png`;
+
+  const UNIT_DRAW_H = {
+    villager: 40, clubman: 38, swordsman: 44, bowman: 41,
+    scout: 48, cavalry: 55, cungR: 54, elephant: 74, catapult: 52, heavyCat: 60
+  };
+  const BUILD_DRAW_W = {
+    tc: 175, house: 84, storage: 98, farm: 94, barracks: 132, archery: 126, stable: 132, tower: 76, siege: 128
   };
 
   // ==================== PROCEDURAL AOE GRASS PATTERN ====================
@@ -1577,539 +1648,146 @@
 
   function drawResource(r) {
     const x = r.x, y = r.y;
-    if (r.type === 'tree') {
-      // Cast shadow
-      ctx.fillStyle = 'rgba(18, 28, 10, 0.34)';
-      ctx.beginPath(); ctx.ellipse(x + 9, y + 6, 15, 7, -0.2, 0, Math.PI * 2); ctx.fill();
-      // Bark trunk
-      ctx.fillStyle = '#5c3c20';
-      ctx.fillRect(x - 3, y - 6, 6, 12);
-      ctx.fillStyle = '#3d2612';
-      ctx.fillRect(x, y - 6, 3, 12);
-
-      if (r.variant === 0 || r.variant === 1) {
-        // Classic AOE1 tiered conifer/pine tree
-        const tiers = [
-          { dy: -8, w: 16, h: 16, c1: '#1d4d27', c2: '#2f6d34' },
-          { dy: -19, w: 13, h: 15, c1: '#235a2d', c2: '#397f3c' },
-          { dy: -29, w: 9,  h: 14, c1: '#2d6c34', c2: '#4a9346' }
-        ];
-        for (const t of tiers) {
-          ctx.fillStyle = t.c1;
-          ctx.beginPath(); ctx.moveTo(x - t.w, y + t.dy); ctx.lineTo(x + t.w, y + t.dy); ctx.lineTo(x, y + t.dy - t.h); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = t.c2;
-          ctx.beginPath(); ctx.moveTo(x - t.w, y + t.dy); ctx.lineTo(x, y + t.dy + 2); ctx.lineTo(x, y + t.dy - t.h); ctx.closePath(); ctx.fill();
-        }
-      } else {
-        // Leafy oak tree (autumn-green tint like screenshot 1)
-        ctx.fillStyle = '#355c24';
-        ctx.beginPath(); ctx.arc(x + 4, y - 16, 13, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#4c792e';
-        ctx.beginPath(); ctx.arc(x - 5, y - 18, 12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#6e943b';
-        ctx.beginPath(); ctx.arc(x - 1, y - 25, 11, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (r.type === 'berry') {
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      ctx.beginPath(); ctx.ellipse(x + 2, y + 5, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#254e22';
-      ctx.beginPath(); ctx.arc(x - 5, y, 8, 0, Math.PI * 2); ctx.arc(x + 5, y, 8, 0, Math.PI * 2); ctx.arc(x, y - 5, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#386e2e';
-      ctx.beginPath(); ctx.arc(x - 2, y - 4, 7, 0, Math.PI * 2); ctx.fill();
-      // Red berries
-      ctx.fillStyle = '#e11d48';
-      for (const [bx, by] of [[-6,-2],[4,-4],[-1,2],[6,1],[-3,-7],[2,-7]]) {
-        ctx.beginPath(); ctx.arc(x + bx, y + by, 2.2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (r.type === 'gold') {
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 3, y + 7, 21, 10, 0, 0, Math.PI * 2); ctx.fill();
-      // Jagged golden-ore boulders
-      ctx.fillStyle = '#7c5318';
-      ctx.beginPath();
-      ctx.moveTo(x - 18, y + 5); ctx.lineTo(x - 12, y - 10); ctx.lineTo(x - 1, y - 15);
-      ctx.lineTo(x + 12, y - 9); ctx.lineTo(x + 18, y + 5); ctx.lineTo(x + 4, y + 10); ctx.lineTo(x - 11, y + 9);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#eab308';
-      ctx.beginPath();
-      ctx.moveTo(x - 14, y + 3); ctx.lineTo(x - 7, y - 11); ctx.lineTo(x + 3, y - 13);
-      ctx.lineTo(x + 9, y - 3); ctx.lineTo(x - 2, y + 6);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.moveTo(x - 6, y - 7); ctx.lineTo(x + 1, y - 11); ctx.lineTo(x + 4, y - 5); ctx.closePath(); ctx.fill();
-    } else if (r.type === 'stone') {
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 3, y + 7, 21, 10, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#6b7280';
-      ctx.beginPath();
-      ctx.moveTo(x - 18, y + 5); ctx.lineTo(x - 11, y - 9); ctx.lineTo(x + 1, y - 14);
-      ctx.lineTo(x + 14, y - 7); ctx.lineTo(x + 18, y + 5); ctx.lineTo(x + 2, y + 10);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#d1d5db';
-      ctx.beginPath();
-      ctx.moveTo(x - 13, y + 2); ctx.lineTo(x - 8, y - 8); ctx.lineTo(x + 1, y - 12); ctx.lineTo(x + 5, y - 1);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#9ca3af';
-      ctx.beginPath(); ctx.arc(x + 8, y + 1, 6, 0, Math.PI * 2); ctx.fill();
-    } else if (r.type === 'deer') {
-      const f = r.facing || 1;
+    const key = r.type === 'tree' ? (r.variant === 2 ? 't_oak_tree' : 't_pine_tree') : `t_${r.type}`;
+    const im = spriteReady(key);
+    if (im) {
+      const targetH = r.type === 'tree' ? (r.variant === 2 ? 78 : 86) : r.type === 'berry' ? 42 : r.type === 'deer' ? 38 : 54;
+      const aspect = im.naturalWidth / im.naturalHeight;
+      const dw = targetH * aspect, dh = targetH;
       ctx.save();
       ctx.translate(x, y);
-      ctx.scale(f, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath(); ctx.ellipse(0, 6, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-      // Legs
-      ctx.strokeStyle = '#6d4423'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(-5, 1); ctx.lineTo(-6, 7); ctx.moveTo(-2, 1); ctx.lineTo(-2, 7);
-      ctx.moveTo(4, 1); ctx.lineTo(3, 7); ctx.moveTo(6, 1); ctx.lineTo(7, 7); ctx.stroke();
-      // Body
-      ctx.fillStyle = '#b47842';
-      ctx.beginPath(); ctx.ellipse(0, -1, 8.5, 4.6, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#e5cfa8';
-      ctx.beginPath(); ctx.ellipse(0, 1.5, 6, 2, 0, 0, Math.PI * 2); ctx.fill();
-      // Neck & head
-      ctx.strokeStyle = '#a06633'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(6, -3); ctx.lineTo(9, -8); ctx.stroke();
-      ctx.fillStyle = '#b47842';
-      ctx.beginPath(); ctx.ellipse(10.5, -9, 3.5, 2.2, 0.2, 0, Math.PI * 2); ctx.fill();
-      // Antlers
-      ctx.strokeStyle = '#e7dec8'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(9, -11); ctx.lineTo(11, -15); ctx.moveTo(10, -13); ctx.lineTo(13, -14); ctx.stroke();
+      if (r.type === 'deer' && (r.facing || 1) < 0) ctx.scale(-1, 1);
+      ctx.drawImage(im, -dw / 2, -dh * 0.84, dw, dh);
       ctx.restore();
+      return;
     }
+    ctx.fillStyle = r.type === 'gold' ? '#eab308' : r.type === 'stone' ? '#9ca3af' : '#2d6a3e';
+    ctx.beginPath(); ctx.arc(x, y, r.r, 0, Math.PI * 2); ctx.fill();
   }
 
   function drawBuilding(b) {
     const x = b.x, y = b.y;
     const isP0 = b.team === 0;
-    const tMain = isP0 ? '#2563eb' : '#cc2222';
-    const tDark = isP0 ? '#1e40af' : '#8f1414';
-    const tLight = isP0 ? '#60a5fa' : '#f87171';
     const sel = G.selected.has(b.id);
 
-    // Selection diamond
     if (sel) {
-      drawIsoDiamond(x, y + 6, b.w * 0.56, b.h * 0.56, 'rgba(74, 222, 128, 0.14)', '#4ade80', 2);
+      drawIsoDiamond(x, y + 6, b.w * 0.58, b.h * 0.58, 'rgba(74, 222, 128, 0.14)', '#4ade80', 2);
       if (isP0 && ['tc', 'barracks', 'archery', 'stable', 'siege'].includes(b.type)) {
-        ctx.strokeStyle = 'rgba(74, 222, 128, 0.65)';
+        ctx.strokeStyle = 'rgba(74, 222, 128, 0.72)';
         ctx.setLineDash([5, 4]);
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(b.rallyX, b.rallyY); ctx.stroke();
         ctx.setLineDash([]);
-        // Rally flag
-        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(b.rallyX, b.rallyY); ctx.lineTo(b.rallyX, b.rallyY - 16); ctx.stroke();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(b.rallyX, b.rallyY); ctx.lineTo(b.rallyX, b.rallyY - 18); ctx.stroke();
         ctx.fillStyle = '#4ade80';
-        ctx.beginPath(); ctx.moveTo(b.rallyX, b.rallyY - 16); ctx.lineTo(b.rallyX + 10, b.rallyY - 12); ctx.lineTo(b.rallyX, b.rallyY - 8); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(b.rallyX, b.rallyY - 18); ctx.lineTo(b.rallyX + 11, b.rallyY - 14); ctx.lineTo(b.rallyX, b.rallyY - 9); ctx.fill();
       }
     }
 
-    // Under construction wooden scaffolding
-    if (!b.built) {
-      drawIsoDiamond(x, y + 6, b.w * 0.48, b.h * 0.48, '#8d6e43', '#4b361e', 1.5);
-      const pct = clamp(b.buildProgress / b.buildTime, 0, 1);
-      const h = Math.max(8, 28 * pct);
-      drawIsoBox(x, y + 4, b.w * 0.36, b.h * 0.36, h, '#b89460', '#8c693a', '#6d4e27');
-      // Scaffolding beams
-      ctx.strokeStyle = '#5c3c1e'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - b.w * 0.3, y + 6); ctx.lineTo(x - b.w * 0.3, y - h - 10);
-      ctx.moveTo(x + b.w * 0.3, y + 6); ctx.lineTo(x + b.w * 0.3, y - h - 10);
-      ctx.moveTo(x - b.w * 0.3, y - h); ctx.lineTo(x + b.w * 0.3, y - h);
-      ctx.stroke();
-    } else if (b.type === 'farm') {
-      // Isometric diamond plowed farm with golden wheat rows
-      drawIsoDiamond(x, y + 4, 40, 26, '#76532c', '#4a3217', 1.5);
-      ctx.strokeStyle = '#d8aa45'; ctx.lineWidth = 2;
-      for (let i = -3; i <= 3; i++) {
-        const ox = i * 5.2, oy = i * 3.2;
-        ctx.beginPath();
-        ctx.moveTo(x - 18 + ox, y + 4 + oy - 10);
-        ctx.lineTo(x + 18 + ox, y + 4 + oy + 10);
-        ctx.stroke();
-      }
-      // Small corner fence post in team color
-      ctx.fillStyle = tMain;
-      ctx.fillRect(x - 3, y - 16, 6, 8);
-    } else if (b.type === 'tc') {
-      // Classic AOE1 Town Center (4 corner pavilions + stone courtyard + central hearth like Shang BN!)
-      drawIsoDiamond(x, y + 8, 56, 36, '#b8ab92', '#5b4e3c', 1.8);
-      drawIsoDiamond(x, y + 8, 44, 28, '#cfc4ad', '#8f826b', 1);
-      // Central altar/hearth with team banner circle
-      ctx.fillStyle = '#5a5043';
-      ctx.beginPath(); ctx.ellipse(x, y + 7, 13, 8, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tMain;
-      ctx.beginPath(); ctx.ellipse(x, y + 6, 8, 5, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath(); ctx.arc(x, y + 5, 3, 0, Math.PI * 2); ctx.fill();
+    const sKey = b.type === 'farm' ? 'b_farm' : `b_${b.type}_${b.team}`;
+    const im = spriteReady(sKey);
+    const dw = BUILD_DRAW_W[b.type] || 110;
+    const dh = im ? dw * (im.naturalHeight / im.naturalWidth) : b.h;
+    const anchorY = b.type === 'tower' ? 0.84 : b.type === 'farm' ? 0.56 : 0.68;
 
-      // 4 corner tiled roofs on wooden pillars
-      const corners = [
-        [x - 26, y - 4], [x + 26, y - 4],
-        [x - 24, y + 18], [x + 24, y + 18]
-      ];
-      for (const [cx, cy] of corners) {
-        // Pillars
-        ctx.strokeStyle = '#4e351e'; ctx.lineWidth = 2.4;
+    if (im) {
+      if (!b.built) {
+        const pct = clamp(b.buildProgress / b.buildTime, 0.12, 1);
+        drawIsoDiamond(x, y + 8, b.w * 0.48, b.h * 0.48, 'rgba(138, 108, 62, 0.72)', '#4b361e', 1.4);
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(cx - 8, cy + 4); ctx.lineTo(cx - 8, cy - 12);
-        ctx.moveTo(cx + 8, cy + 4); ctx.lineTo(cx + 8, cy - 12);
+        const topY = y - dh * anchorY + dh * (1 - pct);
+        ctx.rect(x - dw / 2 - 4, topY, dw + 8, dh * pct + 10);
+        ctx.clip();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(im, x - dw / 2, y - dh * anchorY, dw, dh);
+        ctx.restore();
+        // Scaffolding poles
+        ctx.strokeStyle = '#5c3c1e'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x - b.w * 0.3, y + 10); ctx.lineTo(x - b.w * 0.3, y - 22);
+        ctx.moveTo(x + b.w * 0.3, y + 10); ctx.lineTo(x + b.w * 0.3, y - 22);
         ctx.stroke();
-        // Sloped team-colored tiled roof
-        drawIsoPyramidRoof(cx, cy + 2, 16, 10, 12, 11, tLight, tDark, '#2a1a0e');
+      } else {
+        ctx.drawImage(im, x - dw / 2, y - dh * anchorY, dw, dh);
       }
-      // Tall center flagpole
-      ctx.strokeStyle = '#d4c3a1'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x, y - 24); ctx.stroke();
-      ctx.fillStyle = tMain;
-      ctx.beginPath(); ctx.moveTo(x, y - 24); ctx.lineTo(x + 12, y - 20); ctx.lineTo(x, y - 15); ctx.fill();
-    } else if (b.type === 'house') {
-      // Classic AOE1 BE thatched cottage
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 5, y + 10, 28, 15, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoBox(x, y + 6, 23, 14, 15, '#9d7c51', '#c7b089', '#9c835d');
-      // Doorway
-      ctx.fillStyle = '#312011';
-      ctx.fillRect(x + 5, y + 4, 6, 10);
-      // Thatched straw roof
-      drawIsoPyramidRoof(x, y + 6, 26, 16, 14, 16, '#b7904f', '#82612d');
-      // Team colored awning/cloth at front
-      ctx.fillStyle = tMain;
-      ctx.fillRect(x - 14, y + 4, 8, 6);
-    } else if (b.type === 'storage') {
-      // Classic AOE1 BS/BG Storage Pit with thatched flat-top roof + stacked timber/crates
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 6, y + 12, 36, 19, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoBox(x, y + 8, 30, 19, 14, '#c4b698', '#a68b63', '#7a6140');
-      drawIsoPyramidRoof(x, y + 8, 33, 21, 13, 10, '#8d7656', '#5e4c34');
-      // Team cloth trim
-      drawIsoDiamond(x, y - 12, 16, 10, '#dcd0b8', tMain, 2);
-      // Stacked logs outside
-      ctx.fillStyle = '#6c4322';
-      ctx.fillRect(x - 24, y + 12, 14, 5);
-      ctx.fillStyle = '#8b572d';
-      ctx.fillRect(x - 22, y + 8, 12, 4);
-    } else if (b.type === 'barracks') {
-      // Classic AOE1 BB Barracks: walled training yard + red/blue tent + corner watch shed
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(x + 6, y + 12, 46, 24, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoDiamond(x, y + 8, 44, 28, '#9f8760', '#503922', 2);
-      // Wooden palisade back walls
-      drawIsoBox(x - 14, y - 4, 22, 14, 16, '#8f6c42', '#75542f', '#593d1f');
-      // Team-colored commander tent inside yard
-      drawIsoPyramidRoof(x - 12, y + 10, 18, 12, 4, 14, tLight, tDark);
-      // Guard pavilion roof
-      drawIsoPyramidRoof(x + 15, y + 2, 18, 12, 13, 13, '#8b633c', '#5b3f23');
-      // Team banner
-      ctx.strokeStyle = '#3b2511'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x + 15, y - 22); ctx.lineTo(x + 15, y - 34); ctx.stroke();
-      ctx.fillStyle = tMain;
-      ctx.fillRect(x + 15, y - 34, 10, 6);
-    } else if (b.type === 'archery') {
-      // Classic AOE1 BA Archery Range with straw targets
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 5, y + 12, 44, 23, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoDiamond(x, y + 8, 42, 26, '#a89268', '#543c23', 1.8);
-      drawIsoBox(x - 10, y + 2, 22, 14, 16, '#b89a6a', '#967649', '#6e5430');
-      drawIsoPyramidRoof(x - 10, y + 2, 24, 16, 15, 13, tMain, tDark);
-      // 2 Straw archery targets
-      for (const [tx, ty] of [[x + 16, y + 8], [x + 24, y + 2]]) {
-        ctx.fillStyle = '#e5c174';
-        ctx.beginPath(); ctx.arc(tx, ty, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#dc2626';
-        ctx.beginPath(); ctx.arc(tx, ty, 2.6, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (b.type === 'stable') {
-      // Classic AOE1 BL Stable: timber barn + fenced horse paddock
-      ctx.fillStyle = 'rgba(0,0,0,0.28)';
-      ctx.beginPath(); ctx.ellipse(x + 6, y + 12, 46, 24, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoDiamond(x, y + 8, 45, 28, '#8d7248', '#523a1e', 1.8);
-      drawIsoBox(x - 10, y + 2, 24, 15, 17, '#a88454', '#8b683c', '#634826');
-      drawIsoPyramidRoof(x - 10, y + 2, 26, 17, 16, 14, tLight, tDark);
-      // Wooden fence rails in paddock
-      ctx.strokeStyle = '#5c3c1e'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + 6, y + 18); ctx.lineTo(x + 32, y + 6);
-      ctx.moveTo(x + 32, y + 6); ctx.lineTo(x + 18, y - 6);
-      ctx.stroke();
-      // Hay bale
-      ctx.fillStyle = '#eab308';
-      ctx.fillRect(x + 12, y + 4, 9, 6);
-    } else if (b.type === 'tower') {
-      // Classic AOE1 BT Stone Watch Tower
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
-      ctx.beginPath(); ctx.ellipse(x + 8, y + 9, 20, 10, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoBox(x, y + 6, 16, 10, 38, '#cbd5e1', '#94a3b8', '#64748b');
-      // Battlement crown
-      drawIsoBox(x, y - 30, 19, 12, 8, '#e2e8f0', '#94a3b8', '#475569');
-      // Team banner hanging from tower
-      ctx.fillStyle = tMain;
-      ctx.fillRect(x - 5, y - 24, 10, 13);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(x - 5, y - 13, 10, 2);
-    } else if (b.type === 'siege') {
-      // Classic AOE1 BK Siege Workshop
-      ctx.fillStyle = 'rgba(0,0,0,0.3)';
-      ctx.beginPath(); ctx.ellipse(x + 6, y + 12, 46, 24, 0, 0, Math.PI * 2); ctx.fill();
-      drawIsoBox(x, y + 8, 36, 22, 18, '#8d7350', '#705536', '#4e3922');
-      drawIsoPyramidRoof(x, y + 8, 38, 24, 17, 14, tMain, tDark);
-      // Wooden crane beam & wheel
-      ctx.strokeStyle = '#3b2511'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(x + 14, y + 8); ctx.lineTo(x + 32, y - 14); ctx.stroke();
-      ctx.strokeStyle = '#7c4d25'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(x - 16, y + 14, 7, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      drawIsoBox(x, y + 6, b.w * 0.42, b.h * 0.42, 22, '#cbb48a', '#9c835d', '#6e5738');
     }
 
     if (b.hitFlash > 0) {
-      drawIsoDiamond(x, y + 4, b.w * 0.45, b.h * 0.45, 'rgba(255,255,255,0.38)');
+      drawIsoDiamond(x, y + 4, b.w * 0.44, b.h * 0.44, 'rgba(255,255,255,0.36)');
     }
 
-    // Construction / HP bar
-    const bx0 = x - b.w * 0.42, by0 = y - b.h * 0.56 - (b.type === 'tower' ? 24 : 8);
+    const bx0 = x - b.w * 0.42;
+    const by0 = y - dh * anchorY - 8;
     if (!b.built) {
       const pct = clamp(b.buildProgress / b.buildTime, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(bx0, by0, b.w * 0.84, 5);
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx0, by0, b.w * 0.84, 5);
       ctx.fillStyle = '#facc15'; ctx.fillRect(bx0, by0, b.w * 0.84 * pct, 5);
     } else if (b.hp < b.maxHp || sel) {
       const pct = clamp(b.hp / b.maxHp, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(bx0, by0, b.w * 0.84, 4.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx0, by0, b.w * 0.84, 4.5);
       ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444'; ctx.fillRect(bx0, by0, b.w * 0.84 * pct, 4.5);
     }
 
-    // Training progress bar
     if (b.built && isP0 && b.queue.length > 0) {
       const pct = clamp(1 - b.trainTimer / UNITS[b.queue[0]].time, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(bx0, y + b.h * 0.48, b.w * 0.84, 4.5);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx0, y + b.h * 0.48, b.w * 0.84 * pct, 4.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(bx0, y + b.h * 0.52, b.w * 0.84, 4.5);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx0, y + b.h * 0.52, b.w * 0.84 * pct, 4.5);
     }
   }
 
   function drawUnit(u) {
     const x = u.x, y = u.y;
-    const isP0 = u.team === 0;
-    const tMain = isP0 ? '#2563eb' : '#dc2626';
-    const tDark = isP0 ? '#1e3a8a' : '#7f1d1d';
     const sel = G.selected.has(u.id);
     const moving = (u.state === 'move' || u.state === 'attackMove' || u.state === 'return' || u.state === 'gather' || u.state === 'build');
-    const stride = moving ? Math.sin(u.animPhase) * 3.2 : 0;
-    const bob = moving ? Math.abs(Math.sin(u.animPhase)) * 1.6 : 0;
-    const swing = u.atkSwing > 0 ? Math.sin(u.atkSwing * Math.PI) * 1.2 : ((u.state === 'gather' || u.state === 'build') ? Math.sin(u.animPhase) * 0.6 : 0);
+    const bob = moving ? Math.abs(Math.sin(u.animPhase)) * 2.4 : 0;
+    const tilt = u.atkSwing > 0
+      ? Math.sin(u.atkSwing * Math.PI) * 0.16
+      : (u.state === 'gather' || u.state === 'build')
+        ? Math.sin(u.animPhase) * 0.12
+        : moving ? Math.sin(u.animPhase) * 0.045 : 0;
 
-    // Selection ellipse
     if (sel) {
       ctx.strokeStyle = '#4ade80';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.ellipse(x, y + 4, u.r + 3, (u.r + 3) * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 4, u.r + 4, (u.r + 4) * 0.52, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath();
-    ctx.ellipse(x + 2, y + 5, u.r * 0.9, u.r * 0.45, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.translate(x, y - bob);
-    ctx.scale(u.facing || 1, 1);
-
-    if (u.type === 'villager') {
-      // Real AOE1 Villager: legs, tanned torso, team loincloth/tunic, head, tool
-      ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-2 - stride, 5); ctx.moveTo(2, -1); ctx.lineTo(2 + stride, 5); ctx.stroke();
-      // Tunic
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-4, -9, 8, 8);
-      // Chest/skin
-      ctx.fillStyle = '#d99e6c';
-      ctx.fillRect(-3.5, -13, 7, 5);
-      // Head + hair/straw hat
-      ctx.beginPath(); ctx.arc(0, -16, 3.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#3b2511';
-      ctx.beginPath(); ctx.arc(0, -17.2, 3.3, Math.PI, Math.PI * 2); ctx.fill();
-      // Arm & tool (axe/pick/hammer)
+    const im = spriteReady(unitSpriteKey(u.type, u.team));
+    const dh = UNIT_DRAW_H[u.type] || 44;
+    if (im) {
+      const dw = dh * (im.naturalWidth / im.naturalHeight);
       ctx.save();
-      ctx.translate(3, -11);
-      ctx.rotate(-0.4 + swing);
-      ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, -5); ctx.stroke();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(5.5, -7.5, 4, 3);
-      ctx.restore();
-      // Carried resource bundle
-      if (u.carryAmt > 0) {
-        ctx.fillStyle = u.carryType === 'gold' ? '#facc15' : u.carryType === 'wood' ? '#7c4d25' : u.carryType === 'stone' ? '#cbd5e1' : '#e11d48';
-        ctx.beginPath(); ctx.arc(-5, -10, 3.6, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (u.type === 'clubman' || u.type === 'swordsman') {
-      const isSword = u.type === 'swordsman';
-      // Legs
-      ctx.strokeStyle = '#4a2e19'; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.moveTo(-2.5, -1); ctx.lineTo(-2.5 - stride, 6); ctx.moveTo(2.5, -1); ctx.lineTo(2.5 + stride, 6); ctx.stroke();
-      // Armored torso
-      ctx.fillStyle = isSword ? '#94a3b8' : tMain;
-      ctx.fillRect(-4.5, -14, 9, 13);
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-4.5, -8, 9, 6);
-      // Helmet + plume
-      ctx.fillStyle = isSword ? '#cbd5e1' : '#d99e6c';
-      ctx.beginPath(); ctx.arc(0, -17, 4, 0, Math.PI * 2); ctx.fill();
-      if (isSword) {
-        ctx.fillStyle = tMain;
-        ctx.beginPath(); ctx.ellipse(-1, -21.5, 4.5, 2, -0.3, 0, Math.PI * 2); ctx.fill();
-      }
-      // Shield
-      ctx.fillStyle = isSword ? tDark : '#8b5a2b';
-      ctx.strokeStyle = isSword ? '#e2e8f0' : '#4a2c10'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.ellipse(-4.5, -9, 3.6, 5.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Club or Iron Sword
-      ctx.save();
-      ctx.translate(4, -12);
-      ctx.rotate(-0.5 + swing * 1.4);
-      if (isSword) {
-        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(11, -9); ctx.stroke();
-        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(1, -2); ctx.lineTo(4, 1); ctx.stroke();
-      } else {
-        ctx.strokeStyle = '#6b4226'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(8, -7); ctx.stroke();
+      ctx.translate(x, y + 4 - bob);
+      ctx.scale(u.facing || 1, 1);
+      ctx.rotate(tilt);
+      ctx.drawImage(im, -dw / 2, -dh * 0.88, dw, dh);
+      if (u.hitFlash > 0) {
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.fillRect(-dw / 2, -dh * 0.88, dw, dh);
       }
       ctx.restore();
-    } else if (u.type === 'bowman') {
-      // Archer on foot
-      ctx.strokeStyle = '#4e351e'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-2 - stride, 5); ctx.moveTo(2, -1); ctx.lineTo(2 + stride, 5); ctx.stroke();
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-4, -13, 8, 12);
-      ctx.fillStyle = '#d99e6c';
-      ctx.beginPath(); ctx.arc(0, -16, 3.6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tDark;
-      ctx.beginPath(); ctx.arc(0, -17.5, 3.8, Math.PI, Math.PI * 2); ctx.fill();
-      // Curved wooden bow
-      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(4, -11, 7, -1.1, 1.1); ctx.stroke();
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 0.9;
-      ctx.beginPath(); ctx.moveTo(6.5, -17); ctx.lineTo(6.5, -5); ctx.stroke();
-    } else if (u.type === 'scout' || u.type === 'cavalry') {
-      const heavy = u.type === 'cavalry';
-      // Galloping horse legs
-      ctx.strokeStyle = heavy ? '#4a2c14' : '#7c4d25'; ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(-7, -1); ctx.lineTo(-9 - stride, 6);
-      ctx.moveTo(-3, -1); ctx.lineTo(-2 + stride, 6);
-      ctx.moveTo(4, -1); ctx.lineTo(3 - stride, 6);
-      ctx.moveTo(8, -1); ctx.lineTo(10 + stride, 6);
-      ctx.stroke();
-      // Horse body
-      ctx.fillStyle = heavy ? '#5c3418' : '#9c6232';
-      ctx.beginPath(); ctx.ellipse(0, -6, 11.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-      // Horse neck & head
-      ctx.beginPath(); ctx.moveTo(8, -8); ctx.lineTo(14, -15); ctx.lineTo(17, -11); ctx.lineTo(11, -5); ctx.closePath(); ctx.fill();
-      // Armor barding on heavy cavalry
-      if (heavy) {
-        ctx.fillStyle = tMain;
-        ctx.fillRect(-8, -9, 15, 5);
-      }
-      // Rider torso & helmet
-      ctx.fillStyle = heavy ? '#cbd5e1' : tMain;
-      ctx.fillRect(-3, -18, 7, 9);
-      ctx.fillStyle = '#d99e6c';
-      ctx.beginPath(); ctx.arc(0.5, -21, 3.4, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = tMain;
-      ctx.beginPath(); ctx.ellipse(-1, -24.5, 4.2, 1.8, -0.2, 0, Math.PI * 2); ctx.fill();
-      // Sword / Spear
-      ctx.save();
-      ctx.translate(4, -16);
-      ctx.rotate(-0.4 + swing * 1.4);
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, -8); ctx.stroke();
-      ctx.restore();
-    } else if (u.type === 'cungR') {
-      // Iconic AOE1 Chariot Archer (Cung R): Horse pulling 2-wheeled chariot + archer!
-      // Horse in front
-      ctx.strokeStyle = '#6b3e1b'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(6, -1); ctx.lineTo(5 - stride, 6); ctx.moveTo(12, -1); ctx.lineTo(14 + stride, 6); ctx.stroke();
-      ctx.fillStyle = '#a06432';
-      ctx.beginPath(); ctx.ellipse(9, -6, 8, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(14, -8); ctx.lineTo(19, -13); ctx.lineTo(21, -10); ctx.lineTo(16, -5); ctx.closePath(); ctx.fill();
-      // Wooden chariot cab
-      ctx.fillStyle = '#8b5a2b';
-      ctx.fillRect(-13, -12, 12, 9);
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-13, -10, 12, 4);
-      // Spoked wheel
-      ctx.strokeStyle = '#4e2f14'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(-7, -2, 6, 0, Math.PI * 2); ctx.stroke();
-      // Archer standing in chariot
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-10, -21, 6, 9);
-      ctx.fillStyle = '#d99e6c';
-      ctx.beginPath(); ctx.arc(-7, -23.5, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(-3, -18, 6, -1.1, 1.1); ctx.stroke();
-    } else if (u.type === 'elephant') {
-      // Massive Persian/AOE1 War Elephant with tusks, trunk, howdah & rider
-      // Thick grey legs
-      ctx.fillStyle = '#6b7280';
-      ctx.fillRect(-12 - stride * 0.5, -2, 5, 9);
-      ctx.fillRect(-4 + stride * 0.5, -2, 5, 9);
-      ctx.fillRect(4 - stride * 0.5, -2, 5, 9);
-      ctx.fillRect(10 + stride * 0.5, -2, 5, 9);
-      // Huge body
-      ctx.fillStyle = '#7b828e';
-      ctx.beginPath(); ctx.ellipse(0, -11, 17, 11, 0, 0, Math.PI * 2); ctx.fill();
-      // Head & ear
-      ctx.beginPath(); ctx.arc(14, -14, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#636973';
-      ctx.beginPath(); ctx.ellipse(10, -14, 4.5, 6.5, 0.2, 0, Math.PI * 2); ctx.fill();
-      // Trunk
-      ctx.strokeStyle = '#7b828e'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(20, -13); ctx.quadraticCurveTo(25, -7, 21, -2 - swing * 4); ctx.stroke();
-      // Ivory tusks
-      ctx.strokeStyle = '#fefce8'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(18, -11); ctx.quadraticCurveTo(25, -10, 28, -15); ctx.stroke();
-      // Team war blanket & gold trim
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-10, -21, 18, 10);
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.4;
-      ctx.strokeRect(-10, -21, 18, 10);
-      // Mahout rider
-      ctx.fillStyle = '#d99e6c';
-      ctx.beginPath(); ctx.arc(4, -25, 3.2, 0, Math.PI * 2); ctx.fill();
-    } else if (u.type === 'catapult' || u.type === 'heavyCat') {
-      const heavy = u.type === 'heavyCat';
-      // Heavy wooden siege frame
-      ctx.fillStyle = '#6b4226';
-      ctx.fillRect(-15, -10, 30, 8);
-      ctx.fillStyle = tMain;
-      ctx.fillRect(-12, -9, 24, 3);
-      // 2 Big wheels
-      ctx.strokeStyle = '#3d220e'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(-9, -1, 6, 0, Math.PI * 2); ctx.arc(9, -1, 6, 0, Math.PI * 2); ctx.stroke();
-      // Throwing arm
-      ctx.save();
-      ctx.translate(-6, -10);
-      ctx.rotate(-0.9 + swing * 1.4);
-      ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, -12); ctx.stroke();
-      // Boulder in spoon
-      ctx.fillStyle = heavy ? '#f97316' : '#9ca3af';
-      ctx.beginPath(); ctx.arc(18, -13, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+    } else {
+      ctx.fillStyle = u.team === 0 ? '#2563eb' : '#dc2626';
+      ctx.beginPath(); ctx.arc(x, y - 6, u.r, 0, Math.PI * 2); ctx.fill();
     }
 
-    if (u.hitFlash > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
-      ctx.beginPath(); ctx.arc(0, -10, u.r, 0, Math.PI * 2); ctx.fill();
+    // Resource bundle badge for carrying villager
+    if (u.carryAmt > 0) {
+      ctx.fillStyle = u.carryType === 'gold' ? '#facc15' : u.carryType === 'wood' ? '#854d0e' : u.carryType === 'stone' ? '#d4d4d8' : '#e11d48';
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(x + 9, y - 14, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
-    ctx.restore();
 
-    // HP bar
     if (u.hp < u.maxHp || sel) {
-      const bw = Math.max(22, u.r * 2);
+      const bw = Math.max(24, u.r * 2);
       const pct = clamp(u.hp / u.maxHp, 0, 1);
-      const hy = y - (u.type === 'elephant' ? 34 : (u.type === 'cavalry' || u.type === 'scout' || u.type === 'cungR') ? 30 : 25);
+      const hy = y - dh * 0.86 - 5;
       ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - bw / 2, hy, bw, 3.8);
       ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444'; ctx.fillRect(x - bw / 2, hy, bw * pct, 3.8);
     }
@@ -2214,12 +1892,22 @@
       }
     }
 
-    // 5. Building placement preview
+    // 5. Building placement preview (real PNG ghost)
     if (G.placing) {
       const def = BUILDINGS[G.placing.type];
-      drawIsoDiamond(G.placing.x, G.placing.y + 4, def.w * 0.52, def.h * 0.52,
-        G.placing.valid ? 'rgba(34, 197, 94, 0.42)' : 'rgba(239, 68, 68, 0.48)',
-        '#ffffff', 2);
+      drawIsoDiamond(G.placing.x, G.placing.y + 6, def.w * 0.54, def.h * 0.54,
+        G.placing.valid ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.48)',
+        G.placing.valid ? '#4ade80' : '#f87171', 2);
+      const pIm = spriteReady(G.placing.type === 'farm' ? 'b_farm' : `b_${G.placing.type}_0`);
+      if (pIm) {
+        const dw = BUILD_DRAW_W[G.placing.type] || 110;
+        const dh = dw * (pIm.naturalHeight / pIm.naturalWidth);
+        const ay = G.placing.type === 'tower' ? 0.84 : G.placing.type === 'farm' ? 0.56 : 0.68;
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(pIm, G.placing.x - dw / 2, G.placing.y - dh * ay, dw, dh);
+        ctx.restore();
+      }
     }
 
     // 6. Fog of War
@@ -2376,7 +2064,8 @@
     const addBtn = (label, costStr, onClick, opts = {}) => {
       const btn = document.createElement('button');
       btn.className = 'cbtn' + (opts.disabled ? ' disabled' : '') + (opts.highlight ? ' highlight' : '');
-      btn.innerHTML = `<div class="cbtn-top">${label}</div><div class="cbtn-cost">${costStr}</div>${opts.badge ? `<span class="q-pill">${opts.badge}</span>` : ''}`;
+      const imgHtml = opts.thumb ? `<img class="cbtn-thumb" src="${opts.thumb}" alt="">` : '';
+      btn.innerHTML = `<div class="cbtn-row">${imgHtml}<div><div class="cbtn-top">${label}</div><div class="cbtn-cost">${costStr}</div></div></div>${opts.badge ? `<span class="q-pill">${opts.badge}</span>` : ''}`;
       btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
       cmdPanel.appendChild(btn);
     };
@@ -2403,7 +2092,7 @@
           const locked = p.age < uDef.age;
           const cnt = first.queue.filter(q => q === uType).length;
           addBtn(uDef.name, locked ? `Cần Đời ${uDef.age}` : fmtCost(c), () => queueUnit(first, uType),
-            { disabled: locked || !canAfford(0, c), badge: cnt > 0 ? cnt : 0 });
+            { disabled: locked || !canAfford(0, c), badge: cnt > 0 ? cnt : 0, thumb: unitSpritePath(uType) });
         };
         if (first.type === 'tc') {
           trainBtn('villager');
@@ -2444,7 +2133,7 @@
         for (const bt of ['house', 'storage', 'farm', 'barracks', 'archery', 'stable', 'tower', 'siege']) {
           const bd = BUILDINGS[bt], locked = p.age < bd.age;
           addBtn(bd.short, locked ? `Cần Đời ${bd.age}` : fmtCost(bd.cost), () => beginPlacement(bt),
-            { disabled: locked || !canAfford(0, bd.cost) });
+            { disabled: locked || !canAfford(0, bd.cost), thumb: buildingSpritePath(bt) });
         }
       } else {
         addBtn('Tấn công tới', attackMoveMode ? 'Chạm bản đồ...' : 'Đánh mọi địch', () => {

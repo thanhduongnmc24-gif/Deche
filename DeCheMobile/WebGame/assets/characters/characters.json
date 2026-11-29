@@ -1,0 +1,127 @@
+{
+  "characters/villager": {
+    "blue": "assets/characters/villager_blue.png",
+    "red": "assets/characters/villager_red.png",
+    "w": 85,
+    "h": 112
+  },
+  "characters/swordsman": {
+    "blue": "assets/characters/swordsman_blue.png",
+    "red": "assets/characters/swordsman_red.png",
+    "w": 71,
+    "h": 120
+  },
+  "characters/bowman": {
+    "blue": "assets/characters/bowman_blue.png",
+    "red": "assets/characters/bowman_red.png",
+    "w": 91,
+    "h": 116
+  },
+  "characters/cavalry": {
+    "blue": "assets/characters/cavalry_blue.png",
+    "red": "assets/characters/cavalry_red.png",
+    "w": 115,
+    "h": 140
+  },
+  "characters/cungR": {
+    "blue": "assets/characters/cungR_blue.png",
+    "red": "assets/characters/cungR_red.png",
+    "w": 156,
+    "h": 148
+  },
+  "characters/elephant": {
+    "blue": "assets/characters/elephant_blue.png",
+    "red": "assets/characters/elephant_red.png",
+    "w": 172,
+    "h": 165
+  },
+  "buildings/tc": {
+    "blue": "assets/buildings/tc_blue.png",
+    "red": "assets/buildings/tc_red.png",
+    "w": 248,
+    "h": 162
+  },
+  "buildings/house": {
+    "blue": "assets/buildings/house_blue.png",
+    "red": "assets/buildings/house_red.png",
+    "w": 150,
+    "h": 131
+  },
+  "buildings/storage": {
+    "blue": "assets/buildings/storage_blue.png",
+    "red": "assets/buildings/storage_red.png",
+    "w": 170,
+    "h": 138
+  },
+  "buildings/barracks": {
+    "blue": "assets/buildings/barracks_blue.png",
+    "red": "assets/buildings/barracks_red.png",
+    "w": 205,
+    "h": 134
+  },
+  "buildings/archery": {
+    "blue": "assets/buildings/archery_blue.png",
+    "red": "assets/buildings/archery_red.png",
+    "w": 200,
+    "h": 143
+  },
+  "buildings/stable": {
+    "blue": "assets/buildings/stable_blue.png",
+    "red": "assets/buildings/stable_red.png",
+    "w": 205,
+    "h": 154
+  },
+  "buildings/tower": {
+    "blue": "assets/buildings/tower_blue.png",
+    "red": "assets/buildings/tower_red.png",
+    "w": 118,
+    "h": 165
+  },
+  "buildings/siege": {
+    "blue": "assets/buildings/siege_blue.png",
+    "red": "assets/buildings/siege_red.png",
+    "w": 205,
+    "h": 158
+  },
+  "characters/catapult": {
+    "blue": "assets/characters/catapult_blue.png",
+    "red": "assets/characters/catapult_red.png",
+    "w": 148,
+    "h": 126
+  },
+  "buildings/farm": {
+    "file": "assets/buildings/farm.png",
+    "w": 180,
+    "h": 102
+  },
+  "terrain/pine_tree": {
+    "file": "assets/terrain/pine_tree.png",
+    "w": 80,
+    "h": 145
+  },
+  "terrain/oak_tree": {
+    "file": "assets/terrain/oak_tree.png",
+    "w": 140,
+    "h": 140
+  },
+  "terrain/berry": {
+    "file": "assets/terrain/berry.png",
+    "w": 105,
+    "h": 70
+  },
+  "terrain/gold": {
+    "file": "assets/terrain/gold.png",
+    "w": 125,
+    "h": 107
+  },
+  "terrain/stone": {
+    "file": "assets/terrain/stone.png",
+    "w": 125,
+    "h": 105
+  },
+  "terrain/deer": {
+    "file": "assets/terrain/deer.png",
+    "w": 75,
+    "h": 95
+  }
+}
