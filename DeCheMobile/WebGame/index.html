@@ -702,6 +702,26 @@
     ['t_berry', 'assets/terrain/berry.png'],
     ['t_gold', 'assets/terrain/gold.png'],
     ['t_stone', 'assets/terrain/stone.png'],
+    ['u_villager_forage_0', 'assets/characters/villager_forage_blue.png'],
+    ['u_villager_forage_1', 'assets/characters/villager_forage_red.png'],
+    ['u_villager_mine_0', 'assets/characters/villager_mine_blue.png'],
+    ['u_villager_mine_1', 'assets/characters/villager_mine_red.png'],
+    ['u_villager_carry_0', 'assets/characters/villager_carry_blue.png'],
+    ['u_villager_carry_1', 'assets/characters/villager_carry_red.png'],
+    ['u_villager_build_0', 'assets/characters/villager_build_blue.png'],
+    ['u_villager_build_1', 'assets/characters/villager_build_red.png'],
+    ['b_tc_age1_0', 'assets/buildings/tc_age1_blue.png'],
+    ['b_tc_age1_1', 'assets/buildings/tc_age1_red.png'],
+    ['b_tc_age2_0', 'assets/buildings/tc_age2_blue.png'],
+    ['b_tc_age2_1', 'assets/buildings/tc_age2_red.png'],
+    ['b_tc_age4_0', 'assets/buildings/tc_age4_blue.png'],
+    ['b_tc_age4_1', 'assets/buildings/tc_age4_red.png'],
+    ['b_house_age1_0', 'assets/buildings/house_age1_blue.png'],
+    ['b_house_age1_1', 'assets/buildings/house_age1_red.png'],
+    ['b_house_age4_0', 'assets/buildings/house_age4_blue.png'],
+    ['b_house_age4_1', 'assets/buildings/house_age4_red.png'],
+    ['b_barracks_age1_0', 'assets/buildings/barracks_age1_blue.png'],
+    ['b_barracks_age1_1', 'assets/buildings/barracks_age1_red.png'],
     ['t_deer', 'assets/terrain/deer.png']
   ];
   for (const [k, src] of SPRITE_KEYS) {
@@ -721,7 +741,22 @@
     const map = { clubman: 'swordsman', scout: 'cavalry', heavyCat: 'catapult' };
     return `assets/characters/${map[type] || type}_blue.png`;
   };
-  const buildingSpritePath = (type) => type === 'farm' ? 'assets/buildings/farm.png' : `assets/buildings/${type}_blue.png`;
+  const buildingAgeStem = (type, age) => {
+    if (type === 'tc') return age <= 1 ? 'tc_age1' : age === 2 ? 'tc_age2' : age === 3 ? 'tc' : 'tc_age4';
+    if (type === 'house') return age <= 1 ? 'house_age1' : age >= 4 ? 'house_age4' : 'house';
+    if (type === 'barracks') return age <= 1 ? 'barracks_age1' : 'barracks';
+    return type;
+  };
+  const buildingSpriteKey = (type, team) => {
+    if (type === 'farm') return 'b_farm';
+    const age = G && G.players[team] ? G.players[team].age : 1;
+    return `b_${buildingAgeStem(type, age)}_${team}`;
+  };
+  const buildingSpritePath = (type) => {
+    if (type === 'farm') return 'assets/buildings/farm.png';
+    const age = G && G.players[0] ? G.players[0].age : 1;
+    return `assets/buildings/${buildingAgeStem(type, age)}_blue.png`;
+  };
 
   const UNIT_DRAW_H = {
     villager: 40, clubman: 38, swordsman: 44, bowman: 41,
@@ -855,7 +890,7 @@
       state: 'idle', tx: x, ty: y,
       targetId: null, resTargetId: null, buildTargetId: null,
       carryType: null, carryAmt: 0, gatherTimer: 0, atkCd: 0,
-      animPhase: Math.random() * 6.28, atkSwing: 0, facing: 1, hitFlash: 0
+      animPhase: Math.random() * 6.28, atkSwing: 0, facing: 1, hitFlash: 0, workKind: 'idle', isWorking: false
     };
     G.units.push(u);
     return u;
@@ -1189,6 +1224,7 @@
       if (u.atkCd > 0) u.atkCd -= dt;
       if (u.hitFlash > 0) u.hitFlash -= dt;
       if (u.atkSwing > 0) u.atkSwing = Math.max(0, u.atkSwing - dt * 4.5);
+      u.isWorking = false;
 
       if (!def.isVillager && (u.state === 'idle' || u.state === 'attackMove' || u.state === 'hold')) {
         const searchR = u.state === 'hold' ? def.range + 10 : Math.max(def.vision * 0.85, def.range + 40);
@@ -1220,7 +1256,10 @@
             u.facing = b.x >= u.x ? 1 : -1; u.animPhase += dt * 11;
           } else {
             u.facing = b.x >= u.x ? 1 : -1;
-            u.animPhase += dt * 14;
+            u.isWorking = true;
+            u.workKind = 'build';
+            u.animPhase += dt * 10;
+            if (Math.random() < dt * 2.5) addEffect('spark', b.x + (Math.random()-0.5)*28, b.y + (Math.random()-0.5)*14, '', '#e5c174');
             b.buildProgress += dt;
             b.hp = Math.min(b.maxHp, b.hp + (b.maxHp / b.buildTime) * dt * 0.92);
             if (b.buildProgress >= b.buildTime) {
@@ -1250,19 +1289,24 @@
           } else {
             u.facing = res.x >= u.x ? 1 : -1;
             const rKind = res.type === 'tree' ? 'wood' : res.type === 'gold' ? 'gold' : res.type === 'stone' ? 'stone' : 'food';
+            u.isWorking = true;
+            u.workKind = rKind === 'wood' ? 'chop' : (rKind === 'gold' || rKind === 'stone') ? 'mine' : 'forage';
             if (u.carryType && u.carryType !== rKind) u.carryAmt = 0;
             u.carryType = rKind;
             let rate = 1.0;
             if (rKind === 'food') rate *= p.civ.gatherFood;
             if (rKind === 'gold') rate *= p.civ.gatherGold;
             u.gatherTimer += dt * rate;
-            u.animPhase += dt * 15;
+            u.animPhase += dt * (u.workKind === 'forage' ? 7.5 : 10.5);
             if (u.gatherTimer >= 0.65) {
               u.gatherTimer = 0;
               const take = Math.min(2, isFarm ? res.foodLeft : res.amount);
               if (isFarm) res.foodLeft -= take; else res.amount -= take;
               u.carryAmt += take;
-              if (u.team === 0 && rKind === 'wood' && Math.random() < 0.25) sfx.chop();
+              if (!isFarm) res.shake = 0.28;
+              const spCol = rKind === 'gold' ? '#facc15' : rKind === 'stone' ? '#d1d5db' : rKind === 'wood' ? '#a16207' : '#e11d48';
+              addEffect('spark', res.x + (Math.random()-0.5)*14, res.y - 10 + (Math.random()-0.5)*10, '', spCol);
+              if (u.team === 0 && rKind === 'wood' && Math.random() < 0.28) sfx.chop();
               if (u.carryAmt >= 10 || (isFarm ? res.foodLeft : res.amount) <= 0) u.state = 'return';
             }
           }
@@ -1365,7 +1409,8 @@
         p.ageProgress += dt;
         if (p.ageProgress >= AGE_COSTS[p.agingTo].time) {
           p.age = p.agingTo; p.agingTo = 0; p.ageProgress = 0;
-          if (team === 0) { sfx.ageUp(); haptic('success'); showToast(`Đã lên ${AGE_NAMES[p.age]}!`); refreshHUD(true); }
+          for (const b of G.buildings) if (b.team === team) addEffect('ring', b.x, b.y, '', '#facc15');
+          if (team === 0) { sfx.ageUp(); haptic('success'); showToast(`Đã lên ${AGE_NAMES[p.age]}! Công trình đã nâng cấp!`); refreshHUD(true); }
           else showToast(`Đối thủ đã lên ${AGE_NAMES[p.age]}!`);
         }
       }
@@ -1435,6 +1480,7 @@
 
   function updateResources(dt) {
     for (const r of G.resources) {
+      if (r.shake > 0) r.shake = Math.max(0, r.shake - dt);
       if (r.type === 'deer' && r.amount > 0) {
         r.wanderTimer -= dt;
         if (r.wanderTimer <= 0) {
@@ -1654,9 +1700,12 @@
       const targetH = r.type === 'tree' ? (r.variant === 2 ? 78 : 86) : r.type === 'berry' ? 42 : r.type === 'deer' ? 38 : 54;
       const aspect = im.naturalWidth / im.naturalHeight;
       const dw = targetH * aspect, dh = targetH;
+      const depScale = (r.type === 'berry' || r.type === 'tree') ? (0.76 + 0.24 * clamp(r.amount / r.maxAmount, 0, 1)) : 1;
+      const shkX = r.shake > 0 ? Math.sin(r.shake * 48) * 1.8 : 0;
       ctx.save();
-      ctx.translate(x, y);
+      ctx.translate(x + shkX, y);
       if (r.type === 'deer' && (r.facing || 1) < 0) ctx.scale(-1, 1);
+      ctx.scale(depScale, depScale);
       ctx.drawImage(im, -dw / 2, -dh * 0.84, dw, dh);
       ctx.restore();
       return;
@@ -1684,7 +1733,7 @@
       }
     }
 
-    const sKey = b.type === 'farm' ? 'b_farm' : `b_${b.type}_${b.team}`;
+    const sKey = buildingSpriteKey(b.type, b.team);
     const im = spriteReady(sKey);
     const dw = BUILD_DRAW_W[b.type] || 110;
     const dh = im ? dw * (im.naturalHeight / im.naturalWidth) : b.h;
@@ -1741,13 +1790,24 @@
   function drawUnit(u) {
     const x = u.x, y = u.y;
     const sel = G.selected.has(u.id);
-    const moving = (u.state === 'move' || u.state === 'attackMove' || u.state === 'return' || u.state === 'gather' || u.state === 'build');
-    const bob = moving ? Math.abs(Math.sin(u.animPhase)) * 2.4 : 0;
-    const tilt = u.atkSwing > 0
-      ? Math.sin(u.atkSwing * Math.PI) * 0.16
-      : (u.state === 'gather' || u.state === 'build')
-        ? Math.sin(u.animPhase) * 0.12
-        : moving ? Math.sin(u.animPhase) * 0.045 : 0;
+    const isWalking = (u.state === 'move' || u.state === 'attackMove' || u.state === 'return' || ((u.state === 'gather' || u.state === 'build') && !u.isWorking));
+    let bob = isWalking ? Math.abs(Math.sin(u.animPhase)) * 2.1 : 0;
+    let tilt = isWalking ? Math.sin(u.animPhase) * 0.035 : 0;
+    let reachX = 0;
+
+    if (u.atkSwing > 0) {
+      tilt = Math.sin(u.atkSwing * Math.PI) * 0.15;
+    } else if (u.isWorking) {
+      if (u.workKind === 'forage') {
+        // Gentle smooth picking lean toward bush (no jerky wobble)
+        reachX = Math.sin(u.animPhase) * 2.2;
+        bob = Math.abs(Math.sin(u.animPhase * 0.5)) * 1.1;
+        tilt = Math.sin(u.animPhase) * 0.05;
+      } else {
+        // Rhythmic chop / mine / hammer swing
+        tilt = Math.sin(u.animPhase) * 0.13;
+      }
+    }
 
     if (sel) {
       ctx.strokeStyle = '#4ade80';
@@ -1757,12 +1817,19 @@
       ctx.stroke();
     }
 
-    const im = spriteReady(unitSpriteKey(u.type, u.team));
+    let sKey = unitSpriteKey(u.type, u.team);
+    if (u.type === 'villager') {
+      if (u.state === 'return' && u.carryAmt > 0) sKey = `u_villager_carry_${u.team}`;
+      else if (u.isWorking && u.workKind === 'forage') sKey = `u_villager_forage_${u.team}`;
+      else if (u.isWorking && u.workKind === 'mine') sKey = `u_villager_mine_${u.team}`;
+      else if (u.isWorking && u.workKind === 'build') sKey = `u_villager_build_${u.team}`;
+    }
+    const im = spriteReady(sKey) || spriteReady(unitSpriteKey(u.type, u.team));
     const dh = UNIT_DRAW_H[u.type] || 44;
     if (im) {
       const dw = dh * (im.naturalWidth / im.naturalHeight);
       ctx.save();
-      ctx.translate(x, y + 4 - bob);
+      ctx.translate(x + reachX * (u.facing || 1), y + 4 - bob);
       ctx.scale(u.facing || 1, 1);
       ctx.rotate(tilt);
       ctx.drawImage(im, -dw / 2, -dh * 0.88, dw, dh);
@@ -1778,7 +1845,7 @@
     }
 
     // Resource bundle badge for carrying villager
-    if (u.carryAmt > 0) {
+    if (u.carryAmt > 0 && !(u.state === 'return' && spriteReady(`u_villager_carry_${u.team}`))) {
       ctx.fillStyle = u.carryType === 'gold' ? '#facc15' : u.carryType === 'wood' ? '#854d0e' : u.carryType === 'stone' ? '#d4d4d8' : '#e11d48';
       ctx.strokeStyle = '#111'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(x + 9, y - 14, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1884,6 +1951,10 @@
         ctx.fillStyle = ef.color || '#fb923c'; ctx.globalAlpha = (1 - t) * 0.72;
         ctx.beginPath(); ctx.arc(ef.x, ef.y, 10 + t * 34, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
+      } else if (ef.type === 'spark') {
+        ctx.fillStyle = ef.color; ctx.globalAlpha = 1 - t;
+        ctx.beginPath(); ctx.arc(ef.x + Math.sin(ef.x) * t * 10, ef.y - t * 14 + t * t * 12, 2.4 * (1 - t * 0.5), 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
       } else if (ef.type === 'float') {
         ctx.fillStyle = ef.color; ctx.globalAlpha = 1 - t;
         ctx.font = 'bold 13px -apple-system, sans-serif'; ctx.textAlign = 'center';
@@ -1898,7 +1969,7 @@
       drawIsoDiamond(G.placing.x, G.placing.y + 6, def.w * 0.54, def.h * 0.54,
         G.placing.valid ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.48)',
         G.placing.valid ? '#4ade80' : '#f87171', 2);
-      const pIm = spriteReady(G.placing.type === 'farm' ? 'b_farm' : `b_${G.placing.type}_0`);
+      const pIm = spriteReady(buildingSpriteKey(G.placing.type, 0));
       if (pIm) {
         const dw = BUILD_DRAW_W[G.placing.type] || 110;
         const dh = dw * (pIm.naturalHeight / pIm.naturalWidth);
