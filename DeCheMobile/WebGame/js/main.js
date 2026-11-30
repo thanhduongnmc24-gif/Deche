@@ -1,4 +1,7 @@
-import { BUILDING_META, TEAM_HEX, HALF_TW, HALF_TH, ELEV_H, AGE_SHORT } from './core/constants.js';
+import {
+  BUILDING_META, TEAM_HEX, HALF_TW, HALF_TH, ELEV_H, AGE_SHORT,
+  getDaiVietBuildingSprite, getDaiVietUnitSprite
+} from './core/constants.js';
 import { clamp, tileToIso, isoVecToDir } from './core/math.js';
 import { WebGL2Renderer } from './render/webgl.js';
 import { TerrainRenderer } from './render/terrain.js';
@@ -9,6 +12,23 @@ import { stepSimulation } from './engine/sim.js';
 import { AoE1AI } from './engine/ai.js';
 import { InputController } from './ui/input.js';
 import { HUDController } from './ui/hud.js';
+
+// Authentic AoE1 Villager Work & Carry SLP Graphic IDs (extracted from graphics.drs!)
+const VILL_WORK_GFX = {
+  build: 466,
+  chop: 467,
+  farm: 468,
+  forage: 470,
+  hunt: 471,
+  butcher: 472,
+  mine: 474,
+};
+const VILL_CARRY_GFX = {
+  wood: 93,
+  gold: 91,
+  stone: 94,
+  food: 90,
+};
 
 /**
  * Main Application Entrypoint:
@@ -30,6 +50,7 @@ class DeCheApp {
 
     this.assets = null;
     this.spriteAtlases = [];
+    this.dvAtlas = null;
     this.terrainRenderer = null;
 
     this.G = null;
@@ -106,8 +127,8 @@ class DeCheApp {
     };
 
     try {
-      setProg(0.1, 'Đang nạp dữ liệu empires.dat (16 nền văn minh)...');
-      const [empires, sprites, terrains, icons, sounds, aiProfiles, scenarios] = await Promise.all([
+      setProg(0.1, 'Đang nạp dữ liệu empires.dat (17 nền văn minh + Đại Việt)...');
+      const [empires, sprites, terrains, icons, sounds, aiProfiles, scenarios, dvSprites, dvIcons] = await Promise.all([
         fetch('data/empires.json').then(r => r.json()),
         fetch('data/sprites.json').then(r => r.json()),
         fetch('data/terrains.json').then(r => r.json()),
@@ -115,13 +136,27 @@ class DeCheApp {
         fetch('data/sounds.json').then(r => r.json()),
         fetch('data/ai_profiles.json').then(r => r.json()),
         fetch('data/scenarios.json').then(r => r.json()),
+        fetch('data/daiviet_sprites.json').then(r => r.json()),
+        fetch('data/daiviet_icons.json').then(r => r.json()),
       ]);
 
-      this.assets = { empires, sprites, terrains, icons, sounds, aiProfiles, scenarios };
+      // Inject Civilization #17: Dai Viet (Strong BB, BA, Elephants, Naval; no Horse Archer / Cataphract / Heavy Catapult)
+      if (!empires.civs.some(c => c.id === 17)) {
+        empires.civs.push({
+          id: 17,
+          name: 'Dai Viet',
+          arch: 5,
+          techTree: -1,
+          disabledTechs: [35, 37, 60, 78],
+          bonuses: [],
+        });
+      }
+
+      this.assets = { empires, sprites, terrains, icons, sounds, aiProfiles, scenarios, dvSprites, dvIcons };
       this.sound.init(sounds);
       this.webgl.uploadTeamPalette(sprites.teamRamps);
 
-      setProg(0.45, 'Đang tải GPU Texture Atlases AoE1...');
+      setProg(0.45, 'Đang tải GPU Texture Atlases AoE1 & Đại Việt...');
       const loadImg = (src) => new Promise((res, rej) => {
         const im = new Image();
         im.onload = () => res(im);
@@ -129,14 +164,19 @@ class DeCheApp {
         im.src = src;
       });
 
-      const atlasImgs = await Promise.all(
-        sprites.atlases.map(a => loadImg(`assets/atlases/${a.file}`))
-      );
+      const [atlasImgs, dvAtlasImg] = await Promise.all([
+        Promise.all(sprites.atlases.map(a => loadImg(`assets/atlases/${a.file}`))),
+        loadImg(`assets/atlases/${dvSprites.atlas.file}`),
+      ]);
       this.spriteAtlases = atlasImgs.map(im => this.webgl.createTexture(im, false));
+      this.dvAtlas = this.webgl.createTexture(dvAtlasImg, false);
 
       setProg(0.8, 'Đang tải địa hình Isometric & biểu tượng HUD...');
       const terrainImg = await loadImg(`assets/terrain/${terrains.atlases[0].file}`);
-      await loadImg(`assets/icons/${icons.atlases[0].file}`);
+      await Promise.all([
+        loadImg(`assets/icons/${icons.atlases[0].file}`),
+        loadImg(`assets/icons/${dvIcons.atlas.file}`),
+      ]);
 
       this.terrainRenderer = new TerrainRenderer(this.webgl, terrainImg, terrains);
 
@@ -159,6 +199,8 @@ class DeCheApp {
     document.getElementById('endOverlay').classList.add('hidden');
     document.getElementById('pauseOverlay').classList.add('hidden');
     document.getElementById('diploOverlay').classList.add('hidden');
+    document.getElementById('resAdjustPop')?.classList.add('hidden');
+    document.getElementById('btnResAdj')?.classList.remove('active');
 
     this.G = new GameState(this.assets, config);
     this.ai = new AoE1AI(this.G, this.assets.aiProfiles);
@@ -201,6 +243,8 @@ class DeCheApp {
     document.getElementById('pauseOverlay').classList.add('hidden');
     document.getElementById('endOverlay').classList.add('hidden');
     document.getElementById('diploOverlay').classList.add('hidden');
+    document.getElementById('resAdjustPop')?.classList.add('hidden');
+    document.getElementById('btnResAdj')?.classList.remove('active');
     document.getElementById('lobbyOverlay').classList.remove('hidden');
   }
 
@@ -377,8 +421,9 @@ class DeCheApp {
       }
     }
 
-    // 2d. Buildings (5 Authentic Architecture Styles + Construction Scaffold + Damage Fire!)
+    // 2d. Buildings (5 Authentic AoE1 Architectures + Custom Dai Viet 4-Age Architecture + Scaffold + Fire!)
     const archBlds = this.assets.empires.archBuildings;
+    const dvSprites = this.assets.dvSprites?.sprites;
     for (let i = 0; i < G.buildings.length; i++) {
       const b = G.buildings[i];
       if (b.hp <= 0) continue;
@@ -389,24 +434,44 @@ class DeCheApp {
       if (!exp) continue;
       if (b.team > 0 && !G.isAlly(0, b.team) && !vis) continue;
 
-      const arch = String(G.players[b.team].arch);
-      const ab = archBlds[arch]?.[String(b.visId)] || archBlds[arch]?.[String(b.bType)] || archBlds['0']?.[String(b.bType)];
+      const pB = G.players[b.team];
       const isFarm = BUILDING_META[b.bType]?.isFarm;
-      let gid = ab?.stand ?? 220;
-      let af = 0;
-      if (!b.built && ab?.constr >= 0) {
-        gid = ab.constr;
-        const pct = clamp(b.buildProgress / b.buildTime, 0, 0.99);
-        af = Math.floor(pct * 4);
+      const shade = b.hitFlash > 0 ? 1.6 : vis ? 1.0 : 0.55;
+
+      // Custom Dai Viet building sprite when completed!
+      let pushedCustom = false;
+      if (pB.civ.id === 17 && b.built && this.dvAtlas && dvSprites) {
+        const dvKey = getDaiVietBuildingSprite(b.bType, pB.age, pB.mods.towerTier, pB.mods.wallTier);
+        const dvFrame = dvKey ? dvSprites[dvKey] : null;
+        if (dvFrame) {
+          const isSmallHut = b.bType === 70 && pB.age <= 1;
+          list.push({
+            sort: (isFarm ? -4000 : 0) + b.tx + b.ty + 0.15,
+            frame: dvFrame, atlas: this.dvAtlas,
+            xform: isSmallHut, sx: 0.72, sy: 0.72, rot: 0,
+            wx: pos.x, wy: pos.y + HALF_TH, team: b.team, flipX: false, r: shade, g: shade, b: shade, a: 1,
+          });
+          pushedCustom = true;
+        }
       }
 
-      const sf = this._getSpriteFrame(gid, 0, af);
-      if (sf) {
-        const shade = b.hitFlash > 0 ? 1.6 : vis ? 1.0 : 0.55;
-        list.push({
-          sort: (isFarm ? -4000 : 0) + b.tx + b.ty + 0.15,
-          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: b.team, flipX: false, r: shade, g: shade, b: shade, a: 1,
-        });
+      if (!pushedCustom) {
+        const arch = String(Math.min(4, pB.arch));
+        const ab = archBlds[arch]?.[String(b.visId)] || archBlds[arch]?.[String(b.bType)] || archBlds['0']?.[String(b.bType)];
+        let gid = ab?.stand ?? 220;
+        let af = 0;
+        if (!b.built && ab?.constr >= 0) {
+          gid = ab.constr;
+          const pct = clamp(b.buildProgress / b.buildTime, 0, 0.99);
+          af = Math.floor(pct * 4);
+        }
+        const sf = this._getSpriteFrame(gid, 0, af);
+        if (sf) {
+          list.push({
+            sort: (isFarm ? -4000 : 0) + b.tx + b.ty + 0.15,
+            frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: b.team, flipX: false, r: shade, g: shade, b: shade, a: 1,
+          });
+        }
       }
 
       // Authentic AoE1 burning fire overlay when building HP < 55%!
@@ -422,7 +487,7 @@ class DeCheApp {
       }
     }
 
-    // 2e. Units (8-directional multi-frame stand/walk/attack/work animations + GPU 8-team color!)
+    // 2e. Units (Real AoE1 Villager Work/Carry SLPs + Custom Dai Viet Procedural Animations + GPU 8-team color!)
     for (let i = 0; i < G.units.length; i++) {
       const u = G.units[i];
       if (u.hp <= 0) continue;
@@ -430,20 +495,162 @@ class DeCheApp {
       const pos = G.tileToIso(u.tx, u.ty);
       if (pos.x < vMinX || pos.x > vMaxX || pos.y < vMinY || pos.y > vMaxY) continue;
 
+      const pU = G.players[u.team];
+      const isMoving = u.state === 'move' || u.state === 'attackMove' || u.state === 'return' ||
+        ((u.state === 'gather' || u.state === 'build' || u.state === 'attack') && u.path && u.pathIdx < u.path.length && u.workAction === 'idle' && u.atkAnim <= 0);
+      const fl = u.hitFlash > 0 ? 1.85 : 1.0;
+
+      // Custom Dai Viet unit sprite with expressive procedural animations!
+      const dvKey = (pU.civ.id === 17 && !u.isSuperman && this.dvAtlas && dvSprites)
+        ? getDaiVietUnitSprite(u.unitId, u.id)
+        : null;
+      const dvFrame = dvKey ? dvSprites[dvKey] : null;
+      if (dvFrame) {
+        // Dai Viet ship faces SW (left) natively; all other Dai Viet units face SE (right) natively
+        const dvFlipX = dvKey === 'dv_ship' ? u.flipX : !u.flipX;
+        const faceSign = u.flipX ? 1 : -1; // +1 facing right on screen, -1 facing left
+        let sx = 1, sy = 1, rot = 0, offX = 0, offY = 0;
+
+        if (u.isVill && u.workAction === 'chop') {
+          // Forceful wood-chopping swing!
+          const ph = (u.animTime * 0.45) % 1;
+          if (ph < 0.36) {
+            const k = ph / 0.36;
+            rot = -0.34 * k * faceSign;
+            sy = 1 + 0.08 * k;
+            offY = -2 * k;
+          } else if (ph < 0.62) {
+            const k = (ph - 0.36) / 0.26;
+            rot = (-0.34 + 0.78 * k) * faceSign;
+            sx = 1 + 0.08 * k;
+            sy = 1.08 - 0.16 * k;
+            offX = 3.5 * k * faceSign;
+            offY = -2 + 3.2 * k;
+          } else {
+            const k = (ph - 0.62) / 0.38;
+            rot = 0.44 * (1 - k) * faceSign;
+            sx = 1.08 - 0.08 * k;
+            sy = 0.92 + 0.08 * k;
+            offX = 3.5 * (1 - k) * faceSign;
+            offY = 1.2 * (1 - k);
+          }
+        } else if (u.isVill && u.workAction === 'mine') {
+          // Overhead pickaxe strike into gold/stone!
+          const ph = (u.animTime * 0.44) % 1;
+          if (ph < 0.40) {
+            const k = ph / 0.40;
+            rot = -0.38 * k * faceSign;
+            sy = 1 + 0.12 * k;
+            offY = -3.2 * k;
+          } else if (ph < 0.66) {
+            const k = (ph - 0.40) / 0.26;
+            rot = (-0.38 + 0.86 * k) * faceSign;
+            sx = 1 + 0.10 * k;
+            sy = 1.12 - 0.28 * k;
+            offX = 3.2 * k * faceSign;
+            offY = -3.2 + 6.8 * k;
+          } else {
+            const k = (ph - 0.66) / 0.34;
+            rot = 0.48 * (1 - k) * faceSign;
+            sx = 1.10 - 0.10 * k;
+            sy = 0.84 + 0.16 * k;
+            offX = 3.2 * (1 - k) * faceSign;
+            offY = 3.6 * (1 - k);
+          }
+        } else if (u.isVill && (u.workAction === 'forage' || u.workAction === 'butcher')) {
+          // Unmistakable crouching down & plucking berries!
+          const bob = Math.sin(u.animTime * 1.35);
+          sx = 1.13 - bob * 0.03;
+          sy = 0.74 + bob * 0.045;
+          rot = (0.34 + bob * 0.11) * faceSign;
+          offX = (2.6 + bob * 0.8) * faceSign;
+          offY = 5.8 + bob * 1.4;
+        } else if (u.isVill && u.workAction === 'farm') {
+          // Rhythmic bending & hoeing rice paddy!
+          const bob = Math.sin(u.animTime * 1.15);
+          sx = 1.07;
+          sy = 0.83 + bob * 0.07;
+          rot = (0.28 + bob * 0.16) * faceSign;
+          offX = 2.0 * faceSign;
+          offY = 3.2 + bob * 1.5;
+        } else if (u.isVill && u.workAction === 'build') {
+          // Rapid hammering construction!
+          const ph = (u.animTime * 0.65) % 1;
+          const hit = ph > 0.45 && ph < 0.74;
+          rot = (hit ? 0.36 : -0.22) * faceSign;
+          sy = hit ? 0.90 : 1.07;
+          sx = hit ? 1.06 : 0.97;
+          offX = (hit ? 2.4 : -0.8) * faceSign;
+          offY = hit ? 1.6 : -1.4;
+        } else if (u.isPriest && u.convertProg > 0) {
+          // Dai Viet Buddhist Monk chanting & raising Khakkhara staff!
+          const pulse = Math.sin(G.time * 8);
+          sy = 1.05 + pulse * 0.04;
+          offY = -2.2 - Math.abs(pulse) * 1.8;
+          rot = pulse * 0.07;
+        } else if (u.atkAnim > 0) {
+          const swing = Math.sin(u.atkAnim * Math.PI);
+          if (dvKey === 'dv_elephant') {
+            rot = -swing * 0.14 * faceSign;
+            offX = swing * 3.5 * faceSign;
+            offY = -swing * 2.5;
+          } else if (dvKey === 'dv_ballista' || dvKey === 'dv_crossbow') {
+            offX = -swing * 2.5 * faceSign;
+            sx = 1 - swing * 0.05;
+          } else if (dvKey === 'dv_ship') {
+            rot = Math.sin(G.time * 4 + u.id) * 0.05;
+            offX = -swing * 2 * faceSign;
+          } else {
+            rot = swing * 0.34 * faceSign;
+            offX = swing * 3.5 * faceSign;
+            sy = 1 - swing * 0.06;
+          }
+        } else if (isMoving || u.workAction === 'return') {
+          if (dvKey === 'dv_ship') {
+            rot = Math.sin(G.time * 3.2 + u.id) * 0.045;
+            offY = Math.sin(G.time * 2.4 + u.id) * 1.4;
+          } else if (dvKey === 'dv_elephant') {
+            const st = Math.sin(u.animTime * 0.75);
+            rot = st * 0.04;
+            offY = -Math.abs(st) * 2.0;
+          } else if (dvKey === 'dv_ballista') {
+            offY = -Math.abs(Math.sin(u.animTime * 0.9)) * 1.1;
+          } else {
+            const st = Math.sin(u.animTime * 0.95);
+            rot = st * 0.075;
+            offY = -Math.abs(st) * 3.0;
+          }
+        } else if (dvKey === 'dv_ship') {
+          offY = Math.sin(G.time * 2.0 + u.id) * 1.2;
+        }
+
+        list.push({
+          sort: u.tx + u.ty + 0.25,
+          frame: dvFrame, atlas: this.dvAtlas, xform: true,
+          sx, sy, rot,
+          wx: pos.x + offX, wy: pos.y + HALF_TH + offY,
+          team: u.team, flipX: dvFlipX, r: fl, g: fl, b: fl, a: 1,
+        });
+        continue;
+      }
+
+      // Authentic AoE1 Units (16 Original Civs + Non-Custom Units + Superman)
       const activeId = u.isVill ? u.workUnitId : u.unitId;
       const dat = empUnits[String(activeId)] || empUnits[String(u.unitId)];
       let gid = dat?.stand ?? 285;
       let af = 0;
 
-      const isMoving = u.state === 'move' || u.state === 'attackMove' || u.state === 'return' ||
-        ((u.state === 'gather' || u.state === 'build' || u.state === 'attack') && u.path && u.pathIdx < u.path.length && u.atkAnim <= 0);
-
-      if (u.atkAnim > 0 && dat?.atkGfx >= 0) {
+      if (u.isVill && u.workAction === 'return' && u.carryAmt > 0) {
+        // Real AoE1 Carry Wood / Gold / Stone / Forage / Farm SLP!
+        gid = (u.carryType === 'food' && u.carryFromFarm) ? 829 : (VILL_CARRY_GFX[u.carryType] ?? 90);
+        af = u.animTime;
+      } else if (u.isVill && VILL_WORK_GFX[u.workAction]) {
+        // Real AoE1 Chop / Mine / Crouch-Forage / Farm / Build / Hunt / Butcher SLP!
+        gid = VILL_WORK_GFX[u.workAction];
+        af = u.animTime;
+      } else if (u.atkAnim > 0 && dat?.atkGfx >= 0) {
         gid = dat.atkGfx;
         af = (1 - u.atkAnim) * 5;
-      } else if (u.atkAnim > 0 && u.isVill) {
-        gid = dat?.walk >= 0 ? dat.walk : gid;
-        af = u.animTime;
       } else if (isMoving && dat?.walk >= 0) {
         gid = dat.walk;
         af = u.animTime;
@@ -453,7 +660,6 @@ class DeCheApp {
 
       const sf = this._getSpriteFrame(gid, u.dir, af);
       if (sf) {
-        const fl = u.hitFlash > 0 ? 1.85 : 1.0;
         const r = u.isSuperman ? 1.38 : fl;
         const g = u.isSuperman ? 1.24 : fl;
         const b = u.isSuperman ? 0.72 : fl;
@@ -477,7 +683,8 @@ class DeCheApp {
       if (sf) {
         list.push({
           sort: 5000 + pr.tx + pr.ty,
-          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH - 16 - arcY, team: pr.team, flipX: di.flipX, r: 1, g: 1, b: 1, a: 1,
+          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH - 16 - arcY, team: pr.team, flipX: di.flipX,
+          r: pr.isFireBolt ? 1.45 : 1, g: pr.isFireBolt ? 1.15 : 1, b: pr.isFireBolt ? 0.65 : 1, a: 1,
         });
       }
     }
@@ -497,18 +704,32 @@ class DeCheApp {
       }
     }
 
-    // 2h. Building Placement Ghost Preview
+    // 2h. Building Placement Ghost Preview (Custom Dai Viet or AoE1)
     if (G.placing) {
       const p0 = G.players[0];
-      const ab = archBlds[String(p0.arch)]?.[String(G.placing.bType)] || archBlds['0']?.[String(G.placing.bType)];
-      const sf = ab ? this._getSpriteFrame(ab.stand, 0, 0) : null;
-      if (sf) {
-        const pos = G.tileToIso(G.placing.tx + 0.5, G.placing.ty + 0.5);
+      const pos = G.tileToIso(G.placing.tx + 0.5, G.placing.ty + 0.5);
+      const gr = G.placing.valid ? 0.65 : 1.5;
+      const gg = G.placing.valid ? 1.45 : 0.45;
+      const gb = G.placing.valid ? 0.65 : 0.45;
+      let dvGhost = null;
+      if (p0.civ.id === 17 && this.dvAtlas && dvSprites) {
+        const dvKey = getDaiVietBuildingSprite(G.placing.bType, p0.age, p0.mods.towerTier, p0.mods.wallTier);
+        if (dvKey && dvSprites[dvKey]) dvGhost = dvSprites[dvKey];
+      }
+      if (dvGhost) {
         list.push({
-          sort: 7000,
-          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: 0, flipX: false,
-          r: G.placing.valid ? 0.65 : 1.5, g: G.placing.valid ? 1.45 : 0.45, b: G.placing.valid ? 0.65 : 0.45, a: 0.78,
+          sort: 7000, frame: dvGhost, atlas: this.dvAtlas,
+          wx: pos.x, wy: pos.y + HALF_TH, team: 0, flipX: false, r: gr, g: gg, b: gb, a: 0.78,
         });
+      } else {
+        const ab = archBlds[String(Math.min(4, p0.arch))]?.[String(G.placing.bType)] || archBlds['0']?.[String(G.placing.bType)];
+        const sf = ab ? this._getSpriteFrame(ab.stand, 0, 0) : null;
+        if (sf) {
+          list.push({
+            sort: 7000, frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: 0, flipX: false,
+            r: gr, g: gg, b: gb, a: 0.78,
+          });
+        }
       }
     }
 
@@ -517,7 +738,12 @@ class DeCheApp {
     for (let i = 0; i < list.length; i++) {
       const it = list[i];
       const [ai, fx, fy, fw, fh, hx, hy] = it.frame;
-      gl.drawSprite(this.spriteAtlases[ai], fx, fy, fw, fh, hx, hy, it.wx, it.wy, it.team, it.flipX, it.r, it.g, it.b, it.a, 1);
+      const tex = it.atlas || this.spriteAtlases[ai];
+      if (it.xform) {
+        gl.drawSpriteXform(tex, fx, fy, fw, fh, hx, hy, it.wx, it.wy, it.team, it.flipX, it.sx, it.sy, it.rot, it.r, it.g, it.b, it.a, 1);
+      } else {
+        gl.drawSprite(tex, fx, fy, fw, fh, hx, hy, it.wx, it.wy, it.team, it.flipX, it.r, it.g, it.b, it.a, 1);
+      }
     }
 
     gl.endFrame();
@@ -655,12 +881,17 @@ class DeCheApp {
       }
     }
 
-    // 4. Unit Selection Ellipses, Guardian Superman Aura & HP Bars
+    // 4. Unit Selection Ellipses, Guardian Superman Aura, Dai Viet Work Tools & HP Bars
     for (let i = 0; i < G.units.length; i++) {
       const u = G.units[i];
       if (u.hp <= 0) continue;
       const sel = G.selected.has(u.id);
-      if (!sel && !u.isSuperman && u.hp >= u.maxHp) continue;
+      const isDV = G.players[u.team]?.civ?.id === 17;
+      const hasDvOverlay = isDV && (
+        (u.isVill && u.workAction && u.workAction !== 'idle') ||
+        (u.isPriest && u.convertProg > 0)
+      );
+      if (!sel && !u.isSuperman && !hasDvOverlay && u.hp >= u.maxHp) continue;
       if (u.team !== 0 && !G.isAlly(0, u.team) && !G.isTileVisible(u.tx, u.ty)) continue;
 
       const pos = G.tileToIso(u.tx, u.ty);
@@ -689,14 +920,123 @@ class DeCheApp {
         ctx.ellipse(pos.x, pos.y + HALF_TH, 13 + u.radius * 10, (13 + u.radius * 10) * 0.5, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      const bw = 24, pct = clamp(u.hp / u.maxHp, 0, 1);
-      ctx.fillStyle = 'rgba(0,0,0,0.82)';
-      ctx.fillRect(pos.x - bw * 0.5, pos.y - 26, bw, 3.5);
-      ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(pos.x - bw * 0.5, pos.y - 26, bw * pct, 3.5);
+
+      // Dai Viet Monk golden chanting aura
+      if (isDV && u.isPriest && u.convertProg > 0) {
+        const pulse = 1 + Math.sin(G.time * 10) * 0.18;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y - 18, 12 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Dai Viet Villager animated work tool (chop axe / mine pickaxe / crouch berry-pick / hammer / carry bundle!)
+      if (isDV && u.isVill && u.workAction && u.workAction !== 'idle') {
+        const fs = u.flipX ? 1 : -1;
+        if (u.workAction === 'chop' || u.workAction === 'mine' || u.workAction === 'build') {
+          const ph = (u.animTime * (u.workAction === 'build' ? 0.65 : 0.45)) % 1;
+          const ang = ph < 0.38
+            ? (-1.25 - (ph / 0.38) * 0.55) * fs
+            : ph < 0.65
+              ? (-1.80 + ((ph - 0.38) / 0.27) * 2.55) * fs
+              : (0.75 * (1 - (ph - 0.65) / 0.35) - 0.6 * ((ph - 0.65) / 0.35)) * fs;
+          ctx.save();
+          ctx.translate(pos.x + 5 * fs, pos.y - 7);
+          ctx.rotate(ang);
+          // Wooden handle
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 4);
+          ctx.lineTo(0, -15);
+          ctx.stroke();
+          if (u.workAction === 'chop') {
+            // Dong Son bronze axe blade
+            ctx.fillStyle = '#e5b84b';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(8 * fs, -17);
+            ctx.lineTo(7 * fs, -9);
+            ctx.lineTo(0, -10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (u.workAction === 'mine') {
+            // Curved iron/bronze pickaxe head
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.moveTo(-7 * fs, -11);
+            ctx.quadraticCurveTo(0, -17, 9 * fs, -11);
+            ctx.stroke();
+          } else {
+            // Wooden builder mallet
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(-5, -17, 10, 5);
+          }
+          ctx.restore();
+          // Impact flash arc on strike!
+          if (ph >= 0.56 && ph <= 0.69) {
+            ctx.strokeStyle = u.workAction === 'mine' ? 'rgba(253, 224, 71, 0.9)' : 'rgba(255, 245, 210, 0.85)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(pos.x + 14 * fs, pos.y + 4, 6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else if (u.workAction === 'forage') {
+          // Animated berry-picking dots while crouched down
+          const bob = Math.sin(u.animTime * 1.6);
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc(pos.x + 11 * fs, pos.y + 6 + bob * 2.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(pos.x + 14 * fs, pos.y + 9 - bob * 2.0, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (u.workAction === 'return' && u.carryAmt > 0) {
+          // Carried resource bundle (wood logs / gold ore / stone block / food basket)
+          const bx = pos.x + 6 * fs, by = pos.y - 6;
+          ctx.fillStyle = u.carryType === 'gold' ? '#facc15'
+            : u.carryType === 'wood' ? '#92400e'
+            : u.carryType === 'stone' ? '#cbd5e1'
+            : '#ef4444';
+          ctx.strokeStyle = '#1c1917';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(bx - 4, by - 3.5, 8, 7, 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      if (sel || u.hp < u.maxHp) {
+        const bw = 24, pct = clamp(u.hp / u.maxHp, 0, 1);
+        ctx.fillStyle = 'rgba(0,0,0,0.82)';
+        ctx.fillRect(pos.x - bw * 0.5, pos.y - 26, bw, 3.5);
+        ctx.fillStyle = pct > 0.45 ? '#22c55e' : '#ef4444';
+        ctx.fillRect(pos.x - bw * 0.5, pos.y - 26, bw * pct, 3.5);
+      }
     }
 
-    // 5. Floating Texts & Command Rings
+    // 4b. Fire-bolt flame trail for Dai Viet max-upgrade Co Loa Helepolis!
+    for (let i = 0; i < G.projectiles.length; i++) {
+      const pr = G.projectiles[i];
+      if (!pr.isFireBolt) continue;
+      const pos = G.tileToIso(pr.tx, pr.ty);
+      if (pos.x < vMinX || pos.x > vMaxX || pos.y < vMinY || pos.y > vMaxY) continue;
+      const arcY = Math.sin(clamp(pr.t, 0, 1) * Math.PI) * pr.arc;
+      const grad = ctx.createRadialGradient(pos.x, pos.y + HALF_TH - 16 - arcY, 1, pos.x, pos.y + HALF_TH - 16 - arcY, 11);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      grad.addColorStop(0.5, 'rgba(249, 115, 22, 0.72)');
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y + HALF_TH - 16 - arcY, 11, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 5. Floating Texts, Command Rings & Mining/Chopping Sparks
     for (let i = 0; i < G.effects.length; i++) {
       const ef = G.effects[i];
       if (ef.type === 'explosion') continue;
@@ -714,6 +1054,15 @@ class DeCheApp {
         ctx.font = 'bold 13px -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(ef.text, pos.x, pos.y - 12 - t * 24);
+      } else if (ef.type === 'spark') {
+        // Crisp outward chips/sparks for mining, chopping, foraging, hammering!
+        const ang = (i * 2.39996) % (Math.PI * 2);
+        const sx = pos.x + Math.cos(ang) * (4 + t * 14);
+        const sy = pos.y + HALF_TH - 6 - Math.sin(t * Math.PI) * 11 + t * 6;
+        ctx.fillStyle = ef.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.4 * (1 - t * 0.45), 0, Math.PI * 2);
+        ctx.fill();
       } else if (ef.type === 'boom') {
         ctx.fillStyle = ef.color;
         ctx.beginPath();

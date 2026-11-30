@@ -42,7 +42,88 @@ export const CIV_INFO = {
   14: { vi: 'Carthage (Carthage)',   short: 'Carthage',   bonus: 'Voi & Y +25% HP, Lạc Đà +15% HP, Thuyền lửa +25% công' },
   15: { vi: 'Palmyra (Palmyran)',    short: 'Palmyra',    bonus: 'Dân 75 Thực nhưng làm nhanh +25% & có giáp, Lạc Đà chạy +25%' },
   16: { vi: 'Macedonia (Macedonian)',short: 'Macedon',    bonus: 'Kháng Phù Thủy x4, Y +2 giáp tên, Pháo rẻ -50%, Tầm nhìn +2' },
+  17: { vi: '🇻🇳 Đại Việt (Dai Viet)', short: 'Đại Việt',   bonus: 'Ruộng -20% gỗ & +25% thực • Voi -15% giá & +10% chạy • Xạ thủ +1 tầm từ Đời III • Thuyền +15% chạy & +10% HP' },
 };
+
+// Dai Viet localized unit & building names
+export const DAI_VIET_UNIT_NAMES = {
+  83:  'Nông Dân Đại Việt',
+  73:  'Lính Rìu Đông Sơn',
+  74:  'Lính Rìu Đông Sơn',
+  75:  'Cấm Quân Thiết Đột',
+  76:  'Cấm Quân Thiết Đột',
+  77:  'Cấm Quân Thiết Đột',
+  282: 'Cấm Quân Thiết Đột (Tinh Nhuệ)',
+  347: 'Lính Ném Đá Văn Lang',
+  4:   'Xạ Thủ Nỏ Liên Châu',
+  5:   'Xạ Thủ Nỏ Liên Châu (Cải Tiến)',
+  6:   'Xạ Thủ Nỏ Liên Châu (Tinh Nhuệ)',
+  41:  'Xe Nỏ Liên Châu (Cung R)',
+  46:  'Tượng Binh Đại Việt',
+  345: 'Tượng Binh Bọc Giáp Đồng',
+  25:  'Voi Bắn Nỏ Đại Việt',
+  125: 'Thiền Sư / Đạo Sĩ',
+  11:  'Nỏ Thần Cổ Loa',
+  279: 'Nỏ Thần Cổ Loa (Lửa)',
+  19:  'Chiến Thuyền Mông Đồng',
+  20:  'Chiến Thuyền Mông Đồng',
+  21:  'Chiến Thuyền Mông Đồng (Đầu Rồng)',
+  250: 'Thuyền Pháo Đại Việt',
+  277: 'Thuyền Pháo Đầu Rồng',
+  360: 'Thuyền Lửa Bạch Đằng',
+};
+
+export const DAI_VIET_BUILDING_NAMES = {
+  109: 'Nhà Chính / Điện Kính Thiên (BN)',
+  70:  'Nhà Gỗ 3 Gian (BE)',
+  68:  'Chòi Thóc (BG)',
+  103: 'Xưởng Đúc Đồng (BS)',
+  12:  'Trại Cấm Quân (BB)',
+  87:  'Trường Bắn Nỏ (BA)',
+  101: 'Chuồng Tượng Binh (BL)',
+  84:  'Chợ Quê Cổ (BM)',
+  50:  'Ruộng Lúa Nước (BF)',
+  45:  'Bến Thuyền Mông Đồng (BD)',
+  104: 'Chùa Một Cột (BP)',
+  82:  'Khuê Văn Các (BC)',
+  0:   'Văn Miếu (BY)',
+  49:  'Xưởng Nỏ Thần (BK)',
+  79:  'Chòi / Vọng Lâu (BT)',
+  72:  'Lũy Tre / Thành Cổ Loa (BW)',
+  276: 'Đoan Môn Thăng Long (Kỳ Quan)',
+};
+
+/** Resolve custom Dai Viet sprite key for any building (evolves across Ages I-IV & Tiers!) */
+export function getDaiVietBuildingSprite(bType, age = 1, towerTier = 1, wallTier = 1) {
+  if (bType === 109) return age <= 1 ? 'dv_tc_1' : age === 2 ? 'dv_tc_2' : age === 3 ? 'dv_tc_3' : 'dv_tc_4';
+  if (bType === 70)  return age <= 1 ? 'dv_tc_1' : 'dv_house';
+  if (bType === 68)  return 'dv_granary';
+  if (bType === 103) return 'dv_storage';
+  if (bType === 12)  return 'dv_barracks';
+  if (bType === 87)  return 'dv_archery';
+  if (bType === 101) return 'dv_stable';
+  if (bType === 49)  return 'dv_siege';
+  if (bType === 84)  return 'dv_market';
+  if (bType === 104) return 'dv_temple';
+  if (bType === 82 || bType === 0) return 'dv_gov';
+  if (bType === 276) return 'dv_wonder';
+  if (bType === 79)  return towerTier <= 1 ? 'dv_tower_1' : towerTier === 2 ? 'dv_tower_2' : 'dv_tower_3';
+  if (bType === 72)  return wallTier <= 1 ? 'dv_wall_1' : wallTier === 2 ? 'dv_wall_2' : 'dv_wall_3';
+  return null; // Farm (50) & Dock (45) use authentic AoE1 sprites
+}
+
+/** Resolve custom Dai Viet sprite key for any unit */
+export function getDaiVietUnitSprite(unitId, entityId = 0) {
+  if (unitId === 83) return (entityId % 2 === 0) ? 'dv_vill_m' : 'dv_vill_f';
+  if (unitId === 73 || unitId === 74 || unitId === 347) return 'dv_axeman';
+  if (unitId === 75 || unitId === 76 || unitId === 77 || unitId === 282 || unitId === 93 || unitId === 94 || unitId === 291) return 'dv_swordsman';
+  if (unitId === 4 || unitId === 5 || unitId === 6) return 'dv_crossbow';
+  if (unitId === 46 || unitId === 345 || unitId === 25) return 'dv_elephant';
+  if (unitId === 125) return 'dv_priest';
+  if (unitId === 11 || unitId === 279) return 'dv_ballista';
+  if ([19, 20, 21, 250, 277, 360, 17, 18].includes(unitId)) return 'dv_ship';
+  return null; // Other standard AoE1 units (Scout, Chariot, Fishing boat, Catapult) use AoE1 SLP sprites
+}
 
 // Canonical building footprints (in tiles), pop bonus, age requirement, hot-code, Vietnamese name
 export const BUILDING_META = {

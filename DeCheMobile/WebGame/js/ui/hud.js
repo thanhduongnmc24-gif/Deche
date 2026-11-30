@@ -1,12 +1,15 @@
 import {
   BUILDING_META, BUILDING_TRAIN_LINES, TECH_CATALOG, UNIT_NAMES_VI,
+  DAI_VIET_UNIT_NAMES, DAI_VIET_BUILDING_NAMES,
+  getDaiVietBuildingSprite, getDaiVietUnitSprite,
   AGE_SHORT, AGE_NAMES, TEAM_HEX, TEAM_NAMES, CIV_INFO, MAP_TYPES, GAME_MODES, VICTORY_MODES
 } from '../core/constants.js';
 import { dist } from '../core/math.js';
 import { haptic } from '../audio/audio.js';
 
 /**
- * Mobile-First AoE1 HUD Controller using REAL extracted AoE1 icons (`assets/icons/icons_0.webp`)!
+ * Mobile-First AoE1 HUD Controller using REAL extracted AoE1 icons (`assets/icons/icons_0.webp`)
+ * + custom Dai Viet isometric icons (`assets/icons/daiviet_icons.webp`)!
  */
 export class HUDController {
   constructor(app) {
@@ -17,9 +20,9 @@ export class HUDController {
     this.toastTimer = null;
     this.jumpIdx = {};
 
-    // Lobby choices
+    // Lobby choices (default to brand-new Dai Viet civ #17!)
     this.lobby = {
-      civId: 10, // Shang default
+      civId: 17,
       mapKey: 'rm:hill_country',
       gameMode: 'rm',
       victoryMode: 'standard',
@@ -49,6 +52,38 @@ export class HUDController {
     return div;
   }
 
+  /** Create a custom Dai Viet icon <div> sliced from daiviet_icons.webp! */
+  makeDaiVietIconEl(dvKey, size = 34) {
+    const div = document.createElement('div');
+    div.className = 'aoe-ico';
+    div.style.width = `${size}px`;
+    div.style.height = `${size}px`;
+    div.style.imageRendering = 'auto';
+    const dvIcons = this.app.assets.dvIcons;
+    const frame = dvIcons?.icons?.[dvKey];
+    const atlas = dvIcons?.atlas;
+    if (frame && atlas) {
+      const [, fx, fy, fw, fh] = frame;
+      const sx = size / fw, sy = size / fh;
+      div.style.backgroundImage = `url(assets/icons/${atlas.file})`;
+      div.style.backgroundSize = `${Math.round(atlas.w * sx)}px ${Math.round(atlas.h * sy)}px`;
+      div.style.backgroundPosition = `${-Math.round(fx * sx)}px ${-Math.round(fy * sy)}px`;
+    }
+    return div;
+  }
+
+  getBuildingName(team, bType) {
+    const p = this.app.G?.players?.[team];
+    if (p?.civ?.id === 17 && DAI_VIET_BUILDING_NAMES[bType]) return DAI_VIET_BUILDING_NAMES[bType];
+    return BUILDING_META[bType]?.vi || 'Công trình';
+  }
+
+  getUnitName(team, unitId) {
+    const p = this.app.G?.players?.[team];
+    if (p?.civ?.id === 17 && DAI_VIET_UNIT_NAMES[unitId]) return DAI_VIET_UNIT_NAMES[unitId];
+    return UNIT_NAMES_VI[unitId] || 'Quân';
+  }
+
   initResourceIcons() {
     const slots = [
       ['icoFood', 2],
@@ -69,10 +104,14 @@ export class HUDController {
   }
 
   initLobby() {
-    // 1. Civilizations dropdown (Random + all 16 AoE1 ROR Civs!)
+    // 1. Civilizations dropdown (Random + Dai Viet #17 featured at top + all 16 AoE1 ROR Civs!)
     const selCiv = document.getElementById('selCiv');
-    selCiv.innerHTML = '<option value="0">🎲 Ngẫu Nhiên (Random 16 Quân)</option>';
-    for (const c of this.app.assets.empires.civs) {
+    selCiv.innerHTML = '<option value="0">🎲 Ngẫu Nhiên (Random 17 Quân)</option>';
+    const orderedCivs = [
+      ...this.app.assets.empires.civs.filter(c => c.id === 17),
+      ...this.app.assets.empires.civs.filter(c => c.id !== 17),
+    ];
+    for (const c of orderedCivs) {
       const info = CIV_INFO[c.id];
       const opt = document.createElement('option');
       opt.value = String(c.id);
@@ -84,7 +123,7 @@ export class HUDController {
       const id = parseInt(selCiv.value, 10);
       this.lobby.civId = id;
       document.getElementById('civBonusTxt').textContent = id === 0
-        ? 'Chọn ngẫu nhiên 1 trong 16 nền văn minh chuẩn AoE1 Rise of Rome!'
+        ? 'Chọn ngẫu nhiên 1 trong 17 nền văn minh (16 quân chuẩn AoE1 + 🇻🇳 Đại Việt)!'
         : (CIV_INFO[id]?.bonus || '');
     };
     selCiv.addEventListener('change', updateCivDesc);
@@ -244,6 +283,46 @@ export class HUDController {
       document.getElementById('cmdPanel').classList.toggle('collapsed', this.cmdCollapsed);
       document.getElementById('btnToggleCmd').textContent = this.cmdCollapsed ? '▲' : '▼';
     });
+
+    // Resource +/- Adjuster Popover
+    const resPop = document.getElementById('resAdjustPop');
+    const btnResAdj = document.getElementById('btnResAdj');
+    const toggleResPop = (force) => {
+      if (!resPop || !btnResAdj) return;
+      const show = force !== undefined ? force : resPop.classList.contains('hidden');
+      resPop.classList.toggle('hidden', !show);
+      btnResAdj.classList.toggle('active', show);
+      if (show) this.refresh(false);
+    };
+    btnResAdj?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      haptic('light');
+      toggleResPop();
+    });
+    document.getElementById('btnCloseResAdj')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleResPop(false);
+    });
+    resPop?.querySelectorAll('.radj-b').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const G = this.app.G;
+        if (!G) return;
+        const rk = btn.dataset.res;
+        const delta = parseInt(btn.dataset.delta, 10);
+        if (rk === 'all') {
+          for (const k of ['food', 'wood', 'gold', 'stone']) G.adjustResource(0, k, delta);
+          this.showToast(`${delta > 0 ? '+' : ''}${delta} tất cả tài nguyên!`);
+        } else {
+          const val = G.adjustResource(0, rk, delta);
+          const lblMap = { food: 'Thực', wood: 'Gỗ', gold: 'Vàng', stone: 'Đá' };
+          this.showToast(`${lblMap[rk]}: ${delta > 0 ? '+' : ''}${delta} (còn ${val})`);
+        }
+        this.app.sound.play(delta > 0 ? 'tribute' : 'click', 0.4, 80);
+        haptic('light');
+        this.refresh(true);
+      });
+    });
   }
 
   showToast(msg) {
@@ -290,7 +369,7 @@ export class HUDController {
     if (!G) return;
     const list = G.buildings.filter(b => b.team === 0 && b.bType === bType && b.hp > 0);
     if (list.length === 0) {
-      this.showToast(`Chưa xây ${BUILDING_META[bType]?.vi || 'nhà này'}!`);
+      this.showToast(`Chưa xây ${this.getBuildingName(0, bType)}!`);
       return;
     }
     const idx = (this.jumpIdx[bType] || 0) % list.length;
@@ -317,9 +396,10 @@ export class HUDController {
     G.placing = { bType, tx, ty, valid: G.map.isBuildable(bType, tx, ty), quickBE };
 
     const meta = BUILDING_META[bType];
+    const bName = this.getBuildingName(0, bType);
     document.getElementById('placeLabel').textContent = quickBE
       ? '🏠 Vẩy BE 1 chạm: Chạm đất xanh để xây ngay!'
-      : (meta.isDock ? '⚓ Đặt Bến BD sát mép nước → bấm Xây' : `🔨 Đặt ${meta.vi} → bấm Xây`);
+      : (meta.isDock ? '⚓ Đặt Bến BD sát mép nước → bấm Xây' : `🔨 Đặt ${bName} → bấm Xây`);
     document.getElementById('placeBar').classList.add('show');
     this.app.sound.play('click', 0.45);
     haptic('light');
@@ -358,7 +438,7 @@ export class HUDController {
 
     this.app.sound.play('vill_ack', 0.48);
     haptic('medium');
-    this.showToast(`🔨 Đang xây ${BUILDING_META[bType].vi}...`);
+    this.showToast(`🔨 Đang xây ${this.getBuildingName(0, bType)}...`);
     // If quickBE and still afford another House, stay in quickBE mode for rapid vẩy BE!
     if (quickBE && G.canAfford(0, G.getBuildingCost(0, 70))) {
       G.placing.valid = false;
@@ -429,6 +509,13 @@ export class HUDController {
     document.getElementById('rWood').textContent = Math.floor(p0.res.wood);
     document.getElementById('rGold').textContent = Math.floor(p0.res.gold);
     document.getElementById('rStone').textContent = Math.floor(p0.res.stone);
+    const resPop = document.getElementById('resAdjustPop');
+    if (resPop && !resPop.classList.contains('hidden')) {
+      document.getElementById('adjFood').textContent = Math.floor(p0.res.food);
+      document.getElementById('adjWood').textContent = Math.floor(p0.res.wood);
+      document.getElementById('adjGold').textContent = Math.floor(p0.res.gold);
+      document.getElementById('adjStone').textContent = Math.floor(p0.res.stone);
+    }
     document.getElementById('rPop').textContent = `${pop.cur}/${pop.cap}`;
     document.getElementById('rPop').style.color = pop.cur >= pop.cap ? '#f87171' : '#f8eed6';
     document.getElementById('agePill').textContent = this.app.viewW < 780
@@ -461,6 +548,23 @@ export class HUDController {
 
     // Selection summary & command panel rebuild only when signature changes!
     const selList = [...G.selected].map(id => G.entityById.get(id)).filter(e => e && e.hp > 0);
+    // Keep live status text (HP / workAction / carry / research timer) fresh without rebuilding DOM!
+    if (selList.length === 1) {
+      const first = selList[0];
+      if (first.kind === 'building') {
+        const meta = BUILDING_META[first.bType];
+        let extra = `HP ${Math.ceil(first.hp)}/${first.maxHp}`;
+        if (meta?.isFarm) extra += ` • Lúa ${Math.ceil(first.foodLeft)}`;
+        if (first.research) extra += ` • 🔬 ${Math.ceil(first.research.timeLeft)}s`;
+        if (first.queue.length > 0) extra += ` • Hàng chờ: ${first.queue.length}`;
+        document.getElementById('selStats').textContent = extra;
+      } else if (first.kind === 'unit' && !first.isSuperman) {
+        const actMap = { chop: ' • 🪓 Đang chặt gỗ', mine: ' • ⛏️ Đang đào mỏ', forage: ' • 🍒 Đang hái quả', farm: ' • 🌾 Làm ruộng', build: ' • 🔨 Đang xây', return: ' • 📦 Đem về kho' };
+        document.getElementById('selStats').textContent = `HP ${Math.ceil(first.hp)}/${first.maxHp}` +
+          (first.isVill && actMap[first.workAction] ? actMap[first.workAction] : '') +
+          (first.isVill && first.carryAmt > 0 ? ` (${first.carryAmt})` : '');
+      }
+    }
     const sig = selList.map(e => `${e.id}:${e.built ?? 1}:${e.queue?.length ?? 0}:${e.research?.techId ?? 0}`).join(',') +
       `|a${p0.age}|t${p0.techs.size}|b${this.trainBatch}|am${this.app.input.attackMoveMode}`;
 
@@ -481,7 +585,7 @@ export class HUDController {
 
     if (selList.length === 1 && first.kind === 'building') {
       const meta = BUILDING_META[first.bType];
-      document.getElementById('selName').textContent = meta?.vi || 'Công trình';
+      document.getElementById('selName').textContent = this.getBuildingName(first.team, first.bType);
       let extra = `HP ${Math.ceil(first.hp)}/${first.maxHp}`;
       if (meta?.isFarm) extra += ` • Lúa ${Math.ceil(first.foodLeft)}`;
       if (first.research) extra += ` • 🔬 ${Math.ceil(first.research.timeLeft)}s`;
@@ -499,9 +603,11 @@ export class HUDController {
         return;
       }
       if (selList.length === 1) {
-        document.getElementById('selName').textContent = UNIT_NAMES_VI[first.unitId] || 'Quân';
+        document.getElementById('selName').textContent = this.getUnitName(first.team, first.unitId);
+        const actMap = { chop: ' • 🪓 Đang chặt gỗ', mine: ' • ⛏️ Đang đào mỏ', forage: ' • 🍒 Đang hái quả', farm: ' • 🌾 Làm ruộng', build: ' • 🔨 Đang xây', return: ' • 📦 Đem về kho' };
         document.getElementById('selStats').textContent = `HP ${Math.ceil(first.hp)}/${first.maxHp}` +
-          (first.isVill && first.carryAmt > 0 ? ` • Mang ${first.carryAmt}` : '');
+          (first.isVill && actMap[first.workAction] ? actMap[first.workAction] : '') +
+          (first.isVill && first.carryAmt > 0 ? ` (${first.carryAmt})` : '');
       } else {
         document.getElementById('selName').textContent = `Đã chọn ${selList.length} đơn vị`;
         document.getElementById('selStats').textContent = hasVill ? 'Chạm đất xây / chạm tài nguyên khai thác' : 'Chạm đất di chuyển / chạm địch tấn công';
@@ -518,7 +624,8 @@ export class HUDController {
   _populateVillagerBuildCommands(panel) {
     const G = this.app.G;
     const p0 = G.players[0];
-    const archGrp = `b_arch${p0.arch}`;
+    const isDV = p0.civ.id === 17;
+    const archGrp = `b_arch${Math.min(4, p0.arch)}`;
     const order = [70, 103, 68, 12, 84, 50, 87, 101, 45, 79, 72, 0, 82, 49, 104, 109, 276];
     for (const bType of order) {
       const meta = BUILDING_META[bType];
@@ -529,7 +636,8 @@ export class HUDController {
       const cost = G.getBuildingCost(0, bType);
       const btn = document.createElement('button');
       btn.className = 'cmd-btn' + (!chk.ok || !G.canAfford(0, cost) ? ' dim' : '');
-      btn.appendChild(this.makeIconEl(archGrp, meta.iconSlot, 32));
+      const dvKey = isDV ? getDaiVietBuildingSprite(bType, p0.age, p0.mods.towerTier, p0.mods.wallTier) : null;
+      btn.appendChild(dvKey ? this.makeDaiVietIconEl(dvKey, 32) : this.makeIconEl(archGrp, meta.iconSlot, 32));
       const lbl = document.createElement('div');
       lbl.className = 'cmd-lbl';
       lbl.textContent = meta.code;
@@ -545,6 +653,7 @@ export class HUDController {
   _populateBuildingCommands(panel, bld) {
     const G = this.app.G;
     const p0 = G.players[0];
+    const isDV = p0.civ.id === 17;
 
     // 1. Batch toggle (x1 / x5) for unit training buildings
     const lines = BUILDING_TRAIN_LINES[bld.bType];
@@ -565,10 +674,11 @@ export class HUDController {
         const cost = G.getUnitCost(0, uid);
         const btn = document.createElement('button');
         btn.className = 'cmd-btn' + (!G.canAfford(0, cost) ? ' dim' : '');
-        btn.appendChild(this.makeIconEl('units', dat?.icon ?? 0, 32));
+        const dvKey = isDV ? getDaiVietUnitSprite(uid, 0) : null;
+        btn.appendChild(dvKey ? this.makeDaiVietIconEl(dvKey, 32) : this.makeIconEl('units', dat?.icon ?? 0, 32));
         const lbl = document.createElement('div');
         lbl.className = 'cmd-lbl';
-        lbl.textContent = (UNIT_NAMES_VI[uid] || dat?.name || '').split('(')[0].trim();
+        lbl.textContent = (this.getUnitName(0, uid) || dat?.name || '').split('(')[0].trim();
         const cst = document.createElement('div');
         cst.className = 'cmd-cost';
         cst.textContent = this._fmtCost(cost);

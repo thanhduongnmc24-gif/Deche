@@ -293,6 +293,43 @@ export class WebGL2Renderer {
     this.quadCount++;
   }
 
+  /** Draw a sprite with scale & rotation around its hotspot (for Dai Viet procedural chop/mine/forage/walk animations!) */
+  drawSpriteXform(texObj, fx, fy, fw, fh, hx, hy, wx, wy, team = 0, flipX = false, scaleX = 1, scaleY = 1, rot = 0, r = 1, g = 1, b = 1, a = 1, palMode = 1) {
+    if (this.curTex !== texObj.tex || this.curPalMode !== palMode || this.quadCount >= MAX_QUADS) {
+      this.flush();
+      this.curTex = texObj.tex;
+      this.curPalMode = palMode;
+    }
+
+    const u0 = fx / texObj.w;
+    const v0 = fy / texObj.h;
+    const u1 = (fx + fw) / texObj.w;
+    const v1 = (fy + fh) / texObj.h;
+    const lu = flipX ? u1 : u0;
+    const ru = flipX ? u0 : u1;
+
+    // Local corners relative to hotspot (0, 0)
+    const lx0 = (flipX ? (hx - fw) : -hx) * scaleX;
+    const lx1 = (flipX ? hx : (fw - hx)) * scaleX;
+    const ly0 = -hy * scaleY;
+    const ly1 = (fh - hy) * scaleY;
+
+    const c = Math.cos(rot), s = Math.sin(rot);
+    const v = this.verts;
+    let o = this.quadCount * FLOATS_PER_QUAD;
+
+    // Top-left
+    v[o++] = wx + lx0 * c - ly0 * s; v[o++] = wy + lx0 * s + ly0 * c; v[o++] = lu; v[o++] = v0; v[o++] = team; v[o++] = r; v[o++] = g; v[o++] = b; v[o++] = a;
+    // Top-right
+    v[o++] = wx + lx1 * c - ly0 * s; v[o++] = wy + lx1 * s + ly0 * c; v[o++] = ru; v[o++] = v0; v[o++] = team; v[o++] = r; v[o++] = g; v[o++] = b; v[o++] = a;
+    // Bottom-right
+    v[o++] = wx + lx1 * c - ly1 * s; v[o++] = wy + lx1 * s + ly1 * c; v[o++] = ru; v[o++] = v1; v[o++] = team; v[o++] = r; v[o++] = g; v[o++] = b; v[o++] = a;
+    // Bottom-left
+    v[o++] = wx + lx0 * c - ly1 * s; v[o++] = wy + lx0 * s + ly1 * c; v[o++] = lu; v[o++] = v1; v[o++] = team; v[o++] = r; v[o++] = g; v[o++] = b; v[o++] = a;
+
+    this.quadCount++;
+  }
+
   /** Draw a full texture quad in isometric world coordinates (used for cached terrain chunks!) */
   drawWorldQuad(texObj, x0, y0, w, h, r = 1, g = 1, b = 1, a = 1) {
     if (this.curTex !== texObj.tex || this.curPalMode !== 0 || this.quadCount >= MAX_QUADS) {

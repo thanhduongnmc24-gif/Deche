@@ -1,4 +1,4 @@
-import { BUILDING_META, AGE_NAMES, TEAM_NAMES } from '../core/constants.js';
+import { BUILDING_META, DAI_VIET_BUILDING_NAMES, AGE_NAMES, TEAM_NAMES } from '../core/constants.js';
 import { clamp, dist, tileVecToDir } from '../core/math.js';
 import { computeUnitAttackDamage, applyDamage, fireProjectile, updateProjectiles, updatePriestAction } from './combat.js';
 
@@ -38,9 +38,10 @@ export function stepSimulation(G, dt, callbacks) {
     if (u.repathCd > 0) u.repathCd -= dt;
     if (u.isPriest && u.faith < 100) u.faith = Math.min(100, u.faith + dt * (p.civ.id === 3 ? 13 : 10));
 
-    // Default villager sprite back to 83 when idle/moving without task
-    if (u.isVill && (u.state === 'idle' || u.state === 'move')) {
-      u.workUnitId = 83;
+    // Default villager work action & sprite back to idle when not actively working
+    if (u.isVill) {
+      u.workAction = 'idle';
+      if (u.state === 'idle' || u.state === 'move') u.workUnitId = 83;
     }
 
     // Helper: follow A* path toward (goalTx, goalTy)
@@ -231,8 +232,12 @@ export function stepSimulation(G, dt, callbacks) {
           const di = tileVecToDir(b.tx - u.tx, b.ty - u.ty);
           u.dir = di.dir; u.flipX = di.flipX;
           u.workUnitId = 118;
+          u.workAction = 'build';
           u.atkAnim = 0.5;
-          u.animTime += dt * 7;
+          u.animTime += dt * 9.0;
+          if (Math.random() < dt * 3.2) {
+            G.addEffect('spark', b.tx + (Math.random() - 0.5) * 0.7, b.ty + (Math.random() - 0.5) * 0.7, '', '#fde047', 0.35);
+          }
           const rate = p.mods.buildRate;
           if (!b.built) {
             b.buildProgress += dt * rate;
@@ -246,7 +251,10 @@ export function stepSimulation(G, dt, callbacks) {
                 callbacks.onToast?.(`🏛️ ${p.civInfo.short} (${TEAM_NAMES[b.team]}) đã xây xong KỲ QUAN! Còn 200 giây!`);
               } else if (b.team === 0) {
                 callbacks.onSound?.('build', 0.55);
-                callbacks.onToast?.(`✅ Xây xong ${BUILDING_META[b.bType].vi}!`);
+                const bName = p.civ.id === 17 && DAI_VIET_BUILDING_NAMES[b.bType]
+                  ? DAI_VIET_BUILDING_NAMES[b.bType]
+                  : BUILDING_META[b.bType].vi;
+                callbacks.onToast?.(`✅ Xây xong ${bName}!`);
                 callbacks.onHudDirty?.();
               }
             }
@@ -287,6 +295,8 @@ export function stepSimulation(G, dt, callbacks) {
           } else {
             const di = tileVecToDir(res.tx - u.tx, res.ty - u.ty);
             u.dir = di.dir; u.flipX = di.flipX;
+            u.workAction = 'hunt';
+            u.animTime += dt * 8.0;
             if (u.atkCd <= 0) {
               u.atkCd = 1.1;
               u.atkAnim = 1.0;
@@ -306,11 +316,29 @@ export function stepSimulation(G, dt, callbacks) {
               : res.resKind === 'tree' ? 'wood' : res.resKind;
             if (u.isVill) {
               u.workUnitId = rType === 'wood' ? 123 : rType === 'gold' ? 251 : rType === 'stone' ? 124 : isFarm ? 259 : isAnimal ? 122 : 120;
+              u.workAction = rType === 'wood' ? 'chop'
+                : (rType === 'gold' || rType === 'stone') ? 'mine'
+                : isFarm ? 'farm'
+                : isAnimal ? 'butcher'
+                : 'forage';
+              u.carryFromFarm = !!isFarm;
             }
             if (u.carryType && u.carryType !== rType) u.carryAmt = 0;
             u.carryType = rType;
             u.atkAnim = 0.5;
-            u.animTime += dt * 7.5;
+            u.animTime += dt * 9.5;
+            if (!isFarm && !isAnimal && Math.sin(u.animTime * 1.6) > 0.88) {
+              res.shake = Math.max(res.shake || 0, 0.14);
+            }
+            if (u.isVill && Math.random() < dt * 4.2) {
+              const spCol = rType === 'gold' ? '#fde047'
+                : rType === 'stone' ? '#cbd5e1'
+                : rType === 'wood' ? '#d97706'
+                : isFarm ? '#eab308'
+                : isAnimal ? '#f87171'
+                : '#ef4444';
+              G.addEffect('spark', res.tx + (Math.random() - 0.5) * 0.35, res.ty + (Math.random() - 0.5) * 0.35, '', spCol, 0.38);
+            }
 
             const rateMult = rType === 'food' ? p.mods.gatherFood : rType === 'wood' ? p.mods.gatherWood : rType === 'gold' ? p.mods.gatherGold : p.mods.gatherStone;
             const baseRate = isAnimal ? 1.45 : isFarm ? 1.05 : rType === 'food' ? 1.0 : 0.95;
@@ -345,6 +373,7 @@ export function stepSimulation(G, dt, callbacks) {
         }
       }
     } else if (u.state === 'return' && (u.isVill || u.isFisher)) {
+      if (u.isVill && u.carryAmt > 0) u.workAction = 'return';
       const drop = findNearestDropoff(G, u.team, u.tx, u.ty, u.carryType, u.isFisher);
       if (!drop) {
         u.state = 'idle';

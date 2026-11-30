@@ -134,7 +134,7 @@ export class GameState {
 
   _createPlayer(team, teamGroup, civData, startRes) {
     const cid = civData.id;
-    // Authentic AoE1 16-Civ bonus parameters derived from empires.dat TechEffects
+    // Authentic AoE1 16-Civ + Dai Viet (#17) bonus parameters
     const mods = {
       villCost: cid === 10 ? 35 : cid === 15 ? 75 : 50,
       villSpeed: (cid === 4 || cid === 11) ? 1.3 : 1.0,
@@ -149,10 +149,11 @@ export class GameState {
       archerAtk: cid === 6 ? 1 : 0,
       archerRange: 0,
       compBowRange: cid === 5 ? 2 : 0,
+      dvAge3BowRange: cid === 17 ? 1 : 0, // Dai Viet: +1 range to Bowman/Improved/Composite from Age III!
       chariotHp: cid === 1 ? 1.33 : 1.0,
       cavCost: cid === 11 ? 0.75 : 1.0,
-      eleCost: cid === 7 ? 0.75 : 1.0,
-      eleSpeed: cid === 9 ? 1.5 : 1.0,
+      eleCost: cid === 7 ? 0.75 : cid === 17 ? 0.85 : 1.0,     // Dai Viet: -15% Elephant cost
+      eleSpeed: cid === 9 ? 1.5 : cid === 17 ? 1.10 : 1.0,     // Dai Viet: +10% Elephant speed
       eleHp: cid === 14 ? 1.25 : 1.0,
       camelHp: cid === 14 ? 1.15 : 1.0,
       camelSpeed: cid === 15 ? 1.25 : 1.0,
@@ -173,13 +174,14 @@ export class GameState {
       convertBuildings: false,
       bldCost: cid === 13 ? 0.85 : 1.0,
       towerCost: cid === 13 ? 0.5 : 1.0,
+      farmCost: cid === 17 ? 0.80 : 1.0,                       // Dai Viet: -20% Farm wood cost!
       towerRange: cid === 12 ? 2 : 0,
       wallHp: (cid === 10 || cid === 3) ? 2.0 : 1.0,
       towerHp: cid === 3 ? 2.0 : 1.0,
-      farmFood: cid === 8 ? 500 : cid === 5 ? 315 : 250,
+      farmFood: cid === 8 ? 500 : (cid === 5 || cid === 17) ? 315 : 250, // Dai Viet: +25% Farm food!
       shipCost: cid === 5 ? 0.7 : 1.0,
-      shipSpeed: cid === 2 ? 1.3 : 1.0,
-      shipHp: cid === 11 ? 1.3 : 1.0,
+      shipSpeed: cid === 2 ? 1.3 : cid === 17 ? 1.15 : 1.0,    // Dai Viet: +15% Ship speed!
+      shipHp: cid === 11 ? 1.3 : cid === 17 ? 1.10 : 1.0,      // Dai Viet: +10% Ship HP!
       losBonus: cid === 16 ? 2 : 0,
       // Tech cumulative upgrades
       meleeAtk: 0,
@@ -402,7 +404,7 @@ export class GameState {
         if (!k) continue;
         let mult = p.mods.bldCost;
         if (bType === 79) mult = p.mods.towerCost;
-        if (bType === 50) mult = 1.0;
+        if (bType === 50) mult = p.mods.farmCost;
         out[k] = Math.max(5, Math.round(amt * mult));
       }
     }
@@ -602,6 +604,7 @@ export class GameState {
     let range = dat.range || 0;
     if (isArcher) range += p.mods.archerRange;
     if (unitId === 6) range += p.mods.compBowRange;
+    if (p.age >= 3 && p.mods.dvAge3BowRange && [4, 5, 6].includes(unitId)) range += p.mods.dvAge3BowRange;
     if (isPriest) range += p.mods.priestRange;
 
     const u = {
@@ -642,6 +645,7 @@ export class GameState {
       carryType: null,
       carryAmt: 0,
       gatherTimer: 0,
+      workAction: 'idle', // idle | chop | mine | forage | farm | hunt | build
       atkCd: 0,
       atkAnim: 0,
       convertProg: 0,
@@ -729,6 +733,14 @@ export class GameState {
       for (const b of this.buildings) {
         if (b.team === team && b.hp > 0) {
           b.visId = this.getVisualBuildingId(team, b.bType);
+        }
+      }
+      // Dai Viet Age III bonus: +1 range to all existing Bowman / Improved / Composite Bowman!
+      if (td.isAge === 3 && p.mods.dvAge3BowRange) {
+        for (const u of this.units) {
+          if (u.team === team && u.hp > 0 && [4, 5, 6].includes(u.unitId)) {
+            u.range += p.mods.dvAge3BowRange;
+          }
         }
       }
     }
@@ -822,14 +834,26 @@ export class GameState {
             if (u.isEle) nh *= p.mods.eleHp;
             if (u.isPhalanx) nh *= p.mods.phalanxHp;
             if (u.isSiege) nh *= p.mods.siegeHp;
+            if (u.isNaval) nh *= p.mods.shipHp;
             if (toId === 77 || toId === 282) nh += p.mods.swordHp;
             u.maxHp = Math.round(nh);
             u.hp = Math.max(1, Math.round(u.maxHp * pct));
-            u.range = (newDat.range || 0) + (u.isArcher ? p.mods.archerRange : 0) + (toId === 6 ? p.mods.compBowRange : 0);
+            u.range = (newDat.range || 0)
+              + (u.isArcher ? p.mods.archerRange : 0)
+              + (toId === 6 ? p.mods.compBowRange : 0)
+              + (p.age >= 3 && p.mods.dvAge3BowRange && [4, 5, 6].includes(toId) ? p.mods.dvAge3BowRange : 0);
           }
         }
       }
     }
+  }
+
+  /** Adjust a player's resource by a positive or negative delta (clamped >= 0) */
+  adjustResource(team, resKey, delta) {
+    const p = this.players[team];
+    if (!p || !(resKey in p.res)) return 0;
+    p.res[resKey] = Math.max(0, Math.round(p.res[resKey] + delta));
+    return p.res[resKey];
   }
 
   /** Send Tribute from teamA to allied teamB */

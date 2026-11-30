@@ -18,9 +18,10 @@
       <div class="res-item"><span class="res-ico-slot" id="icoWood"></span><span id="rWood">200</span></div>
       <div class="res-item"><span class="res-ico-slot" id="icoGold"></span><span id="rGold">0</span></div>
       <div class="res-item"><span class="res-ico-slot" id="icoStone"></span><span id="rStone">150</span></div>
+      <button class="res-adj-btn" id="btnResAdj" title="Tăng / Giảm Tài Nguyên">±</button>
       <div class="res-sep"></div>
       <div class="res-item"><span class="res-ico-slot" id="icoPop"></span><span id="rPop">3/4</span></div>
-      <span class="age-pill" id="agePill">Đ1 • Shang</span>
+      <span class="age-pill" id="agePill">Đ1 • Đại Việt</span>
       <span class="clock-txt" id="clockTxt">00:00</span>
       <span class="fps-txt" id="fpsTxt">60 FPS</span>
     </div>
@@ -33,6 +34,57 @@
       <button class="qbtn" id="btnSpeed">1x</button>
       <button class="qbtn" id="btnDiplo">📜</button>
       <button class="qbtn" id="btnPause">❚❚</button>
+    </div>
+  </div>
+
+  <!-- Resource +/- Adjuster Popover -->
+  <div id="resAdjustPop" class="hidden">
+    <div class="radj-hdr">
+      <span>💰 TĂNG / GIẢM TÀI NGUYÊN</span>
+      <button class="radj-close" id="btnCloseResAdj">✕</button>
+    </div>
+    <div class="radj-rows">
+      <div class="radj-row">
+        <span class="radj-lbl">🥩 Thực <b id="adjFood">200</b></span>
+        <div class="radj-btns">
+          <button class="radj-b neg" data-res="food" data-delta="-1000">-1k</button>
+          <button class="radj-b neg" data-res="food" data-delta="-100">-100</button>
+          <button class="radj-b pos" data-res="food" data-delta="100">+100</button>
+          <button class="radj-b pos" data-res="food" data-delta="1000">+1k</button>
+        </div>
+      </div>
+      <div class="radj-row">
+        <span class="radj-lbl">🪵 Gỗ <b id="adjWood">200</b></span>
+        <div class="radj-btns">
+          <button class="radj-b neg" data-res="wood" data-delta="-1000">-1k</button>
+          <button class="radj-b neg" data-res="wood" data-delta="-100">-100</button>
+          <button class="radj-b pos" data-res="wood" data-delta="100">+100</button>
+          <button class="radj-b pos" data-res="wood" data-delta="1000">+1k</button>
+        </div>
+      </div>
+      <div class="radj-row">
+        <span class="radj-lbl">🪙 Vàng <b id="adjGold">0</b></span>
+        <div class="radj-btns">
+          <button class="radj-b neg" data-res="gold" data-delta="-1000">-1k</button>
+          <button class="radj-b neg" data-res="gold" data-delta="-100">-100</button>
+          <button class="radj-b pos" data-res="gold" data-delta="100">+100</button>
+          <button class="radj-b pos" data-res="gold" data-delta="1000">+1k</button>
+        </div>
+      </div>
+      <div class="radj-row">
+        <span class="radj-lbl">🪨 Đá <b id="adjStone">150</b></span>
+        <div class="radj-btns">
+          <button class="radj-b neg" data-res="stone" data-delta="-1000">-1k</button>
+          <button class="radj-b neg" data-res="stone" data-delta="-100">-100</button>
+          <button class="radj-b pos" data-res="stone" data-delta="100">+100</button>
+          <button class="radj-b pos" data-res="stone" data-delta="1000">+1k</button>
+        </div>
+      </div>
+    </div>
+    <div class="radj-foot">
+      <button class="radj-b neg wide" data-res="all" data-delta="-5000">-5000 Tất cả</button>
+      <button class="radj-b pos wide" data-res="all" data-delta="1000">+1000 Tất cả</button>
+      <button class="radj-b pos wide" data-res="all" data-delta="5000">+5000 Tất cả</button>
     </div>
   </div>
 
@@ -84,11 +136,11 @@
   <div class="overlay hidden" id="lobbyOverlay">
     <div class="card">
       <div class="title-logo">⚔️ ĐẾ CHẾ 1 — RISE OF ROME</div>
-      <div class="subtitle">16 Nền Văn Minh • Đồ họa & Âm thanh gốc AoE1 PC • WebGL2 60 FPS iPhone</div>
+      <div class="subtitle">17 Nền Văn Minh (Có 🇻🇳 Đại Việt) • Đồ họa & Âm thanh gốc AoE1 PC • WebGL2 60 FPS</div>
 
       <div class="lobby-grid">
         <div class="field">
-          <label for="selCiv">Nền Văn Minh (16 Quân)</label>
+          <label for="selCiv">Nền Văn Minh (17 Quân)</label>
           <select id="selCiv"></select>
         </div>
         <div class="field">

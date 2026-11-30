@@ -217,9 +217,11 @@ export function fireProjectile(G, attacker, target, dmg, callbacks) {
     aimTy += (Math.random() - 0.5) * 0.6;
   }
 
+  const isFireBolt = isBolt && attacker.unitId === 279 && pAtk?.civ.id === 17;
   G.projectiles.push({
     kind: isRock ? 'rock' : isBolt ? 'bolt' : 'arrow',
-    gfxId: isRock ? 96 : isBolt ? 2 : (pAtk?.mods.rangedAtk > 0 ? 3 : 0),
+    gfxId: isRock ? 96 : isFireBolt ? 1 : isBolt ? 2 : (pAtk?.mods.rangedAtk > 0 ? 3 : 0),
+    isFireBolt,
     team: attacker.team,
     attacker,
     sx: attacker.tx,
@@ -318,7 +320,9 @@ export function updatePriestAction(G, u, tgt, dt, callbacks) {
   }
   u.convertProg += dt / resist;
   if (Math.random() < dt * 3.5) {
-    G.addEffect('ring', tgt.tx, tgt.ty, '', '#c084fc', 0.45);
+    const ringCol = G.players[u.team]?.civ.id === 17 ? '#fde047' : '#c084fc';
+    G.addEffect('ring', tgt.tx, tgt.ty, '', ringCol, 0.45);
+    if (G.players[u.team]?.civ.id === 17) G.addEffect('ring', u.tx, u.ty, '', '#facc15', 0.4);
   }
 
   if (u.convertProg >= 3.6) {

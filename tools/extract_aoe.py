@@ -745,8 +745,14 @@ def main():
     # Pick 1 representative civ per arch style: 1(Egypt=0), 2(Greek=1), 3(Babylon=2), 10(Shang=3), 13(Roman=4)
     arch_rep_civs = {0: 1, 1: 2, 2: 3, 3: 10, 4: 13}
     needed_gids = set()
-    # Add damage fire/smoke & impact explosion graphics
-    needed_gids.update([131, 132, 133, 272, 814, 82, 79, 77, 86, 85, 707])
+    # Add damage fire/smoke, impact explosions & ALL authentic AoE1 Villager work/carry animations!
+    # 466=Build, 467=Chop, 468=Farm, 470=Forage(crouch!), 471=Hunt, 472=Butcher, 473=Lumber, 474=MineOre
+    # 90=CarryForage, 91=CarryGold, 92=CarryHunt, 93=CarryLumber, 94=CarryStone, 829=CarryFarm
+    needed_gids.update([
+        131, 132, 133, 272, 814, 82, 79, 77, 86, 85, 707,
+        466, 467, 468, 470, 471, 472, 473, 474,
+        90, 91, 92, 93, 94, 829
+    ])
 
     # Collect per-architecture building standing graphics
     arch_buildings = {}

@@ -20,7 +20,7 @@ export class AoE1AI {
 
     for (let t = 1; t < this.G.numPlayers; t++) {
       const p = this.G.players[t];
-      const civShort = p.civ.name.toLowerCase().slice(0, 5); // e.g. 'shang', 'assyr', 'egypt', 'persi', 'roman'
+      const civShort = p.civ.id === 17 ? 'carth' : p.civ.name.toLowerCase().slice(0, 5); // Dai Viet AI plays strong Elephant + Archer/Infantry build orders!
       const isDM = this.G.gameMode === 'dm';
 
       // Match official Ensemble Studios .ai file to this civ & game mode!
