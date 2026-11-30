@@ -58,6 +58,11 @@ export class GameState {
     this.selected = new Set();
     this.placing = null; // { bType, tx, ty, valid, quickBE }
 
+    // Guardian Superman (territory defense only — invincible, 1000 dmg!)
+    this.supermanEnabled = false;
+    this.supermanId = null;
+    this.defendTargets = new Set(); // Entity IDs of enemies that attacked player 0
+
     // Victory countdowns
     this.wonderTimers = new Map(); // buildingId -> { team, left }
     this.ruinsTimer = { teamGroup: -1, left: 200 };
@@ -290,7 +295,8 @@ export class GameState {
   getPop(team) {
     let cur = 0, cap = 0;
     for (let i = 0; i < this.units.length; i++) {
-      if (this.units[i].team === team && this.units[i].hp > 0) cur++;
+      const u = this.units[i];
+      if (u.team === team && u.hp > 0 && !u.isSuperman) cur++;
     }
     for (let i = 0; i < this.buildings.length; i++) {
       const b = this.buildings[i];
@@ -300,6 +306,72 @@ export class GameState {
       }
     }
     return { cur, cap: Math.min(this.maxPop, cap) };
+  }
+
+  /** Toggle Guardian Superman ON/OFF (invincible, 1000 dmg, strictly defensive!) */
+  toggleSuperman() {
+    if (this.supermanEnabled) {
+      this.despawnSuperman();
+      return false;
+    }
+    this.spawnSuperman();
+    return true;
+  }
+
+  spawnSuperman() {
+    this.despawnSuperman();
+    const tc = this.buildings.find(b => b.team === 0 && b.bType === 109 && b.hp > 0)
+      || this.buildings.find(b => b.team === 0 && b.hp > 0)
+      || this.units.find(u => u.team === 0 && u.hp > 0);
+    const hx = tc ? tc.tx + 2.2 : this.map.size * 0.5;
+    const hy = tc ? tc.ty + 2.2 : this.map.size * 0.5;
+    const u = this.spawnUnit(0, 291, hx, hy); // AoE1 Centurion heroic sprite with golden GPU aura
+    if (!u) return null;
+    u.isSuperman = true;
+    u.hp = 999999;
+    u.maxHp = 999999;
+    u.speed = 19.0; // Instant rapid-response dash speed
+    u.range = 1.25;
+    u.los = 6;
+    u.homeTx = hx;
+    u.homeTy = hy;
+    u.state = 'idle';
+    u.targetId = null;
+    this.supermanEnabled = true;
+    this.supermanId = u.id;
+    this.addEffect('ring', u.tx, u.ty, '', '#facc15', 0.75);
+    this.addEffect('float', u.tx, u.ty, '⚡ SIÊU NHÂN BẢO VỆ!', '#fde047', 1.25);
+    return u;
+  }
+
+  despawnSuperman() {
+    if (this.supermanId !== null) {
+      const u = this.entityById.get(this.supermanId);
+      if (u) {
+        this.addEffect('ring', u.tx, u.ty, '', '#fde047', 0.45);
+        u.hp = 0;
+      }
+      this.selected.delete(this.supermanId);
+      this.entityById.delete(this.supermanId);
+      this.units = this.units.filter(x => x.id !== this.supermanId);
+      this.supermanId = null;
+    }
+    this.supermanEnabled = false;
+  }
+
+  /** Register an attacker that struck Player 0's unit or building — dispatches Superman immediately! */
+  registerThreat(attacker) {
+    if (!attacker || !attacker.id || attacker.hp <= 0 || attacker.team === 0) return;
+    this.defendTargets.add(attacker.id);
+    if (!this.supermanEnabled || this.supermanId === null) return;
+    const hero = this.entityById.get(this.supermanId);
+    if (!hero || hero.hp <= 0) return;
+    const curTgt = hero.targetId ? this.entityById.get(hero.targetId) : null;
+    if (!curTgt || curTgt.hp <= 0) {
+      hero.targetId = attacker.id;
+      hero.state = 'attack';
+      hero.path = null;
+    }
   }
 
   canAfford(team, costs) {

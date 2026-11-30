@@ -117,6 +117,85 @@ export function stepSimulation(G, dt, callbacks) {
       }
     }
 
+    // ---- GUARDIAN SUPERMAN (STRICTLY DEFENSIVE — NEVER HUNTS ON HIS OWN!) ----
+    if (u.isSuperman) {
+      u.hp = u.maxHp; // Always invincible
+      // Update guard anchor to current Town Center if alive
+      const tc0 = G.buildings.find(b => b.team === 0 && b.bType === 109 && b.hp > 0)
+        || G.buildings.find(b => b.team === 0 && b.hp > 0);
+      if (tc0) { u.homeTx = tc0.tx + 2.2; u.homeTy = tc0.ty + 2.2; }
+
+      // Validate current defender target (must be in defendTargets & alive!)
+      let tgt = u.targetId ? G.entityById.get(u.targetId) : null;
+      if (!tgt || tgt.hp <= 0 || tgt.dead || tgt.team === 0) {
+        if (u.targetId) G.defendTargets.delete(u.targetId);
+        tgt = null;
+        u.targetId = null;
+        // Pick nearest living attacker that attacked Player 0
+        let bestD = Infinity;
+        for (const tid of [...G.defendTargets]) {
+          const e = G.entityById.get(tid);
+          if (!e || e.hp <= 0 || e.dead || e.team === 0) {
+            G.defendTargets.delete(tid);
+            continue;
+          }
+          const d = dist(u.tx, u.ty, e.tx, e.ty);
+          if (d < bestD) { bestD = d; tgt = e; }
+        }
+        if (tgt) {
+          u.targetId = tgt.id;
+          u.state = 'attack';
+        }
+      }
+
+      if (tgt) {
+        const tgtRad = tgt.kind === 'building' ? tgt.size * 0.56 : (tgt.radius || 0.4);
+        const d = dist(u.tx, u.ty, tgt.tx, tgt.ty) - tgtRad;
+        const di = tileVecToDir(tgt.tx - u.tx, tgt.ty - u.ty);
+        u.dir = di.dir; u.flipX = di.flipX;
+
+        if (d > u.range) {
+          // Hyper-fast flying dash straight to the attacker (never blocked by trees/water/walls!)
+          const dx = tgt.tx - u.tx, dy = tgt.ty - u.ty;
+          const ld = Math.hypot(dx, dy) || 1;
+          const step = Math.min(ld - tgtRad, u.speed * dt);
+          u.tx = clamp(u.tx + (dx / ld) * step, 1.2, G.map.size - 1.2);
+          u.ty = clamp(u.ty + (dy / ld) * step, 1.2, G.map.size - 1.2);
+          u.animTime += dt * 16;
+          if (Math.random() < dt * 14) {
+            G.addEffect('ring', u.tx, u.ty, '', '#facc15', 0.25);
+          }
+        } else if (u.atkCd <= 0) {
+          u.atkCd = 0.25;
+          u.atkAnim = 1.0;
+          applyDamage(G, u, tgt, 1000, callbacks);
+          G.addEffect('ring', tgt.tx, tgt.ty, '', '#fde047', 0.45);
+          G.addEffect('float', tgt.tx, tgt.ty, '-1000 ⚡', '#fde047', 0.75);
+          callbacks.onSound?.('sword', 0.55, 80);
+          if (tgt.hp <= 0) {
+            G.defendTargets.delete(tgt.id);
+            u.targetId = null;
+          }
+        }
+      } else {
+        // No threats -> return calmly to guard beside Town Center and stay idle!
+        const dh = dist(u.tx, u.ty, u.homeTx, u.homeTy);
+        if (dh > 0.7) {
+          const dx = u.homeTx - u.tx, dy = u.homeTy - u.ty;
+          const step = Math.min(dh, 12.0 * dt);
+          u.tx = clamp(u.tx + (dx / dh) * step, 1.2, G.map.size - 1.2);
+          u.ty = clamp(u.ty + (dy / dh) * step, 1.2, G.map.size - 1.2);
+          const di = tileVecToDir(dx, dy);
+          u.dir = di.dir; u.flipX = di.flipX;
+          u.animTime += dt * 10;
+          u.state = 'move';
+        } else {
+          u.state = 'idle';
+        }
+      }
+      continue;
+    }
+
     // Military auto-acquire nearby enemies when idle / attackMove / hold
     if (!u.isVill && !u.isFisher && (u.state === 'idle' || u.state === 'attackMove' || u.state === 'hold')) {
       const searchR = u.state === 'hold' ? Math.max(1.2, u.range + 0.5) : Math.max(u.los, u.range + 2);
@@ -352,9 +431,9 @@ export function stepSimulation(G, dt, callbacks) {
   // 3. Fast O(N) Unit Separation via SpatialHash
   for (let i = 0; i < G.units.length; i++) {
     const a = G.units[i];
-    if (a.hp <= 0) continue;
+    if (a.hp <= 0 || a.isSuperman) continue;
     G.spatial.forEachInRadius(a.tx, a.ty, 1.05, (b) => {
-      if (b.kind !== 'unit' || b.id <= a.id || b.hp <= 0 || a.isNaval !== b.isNaval) return;
+      if (b.kind !== 'unit' || b.id <= a.id || b.hp <= 0 || b.isSuperman || a.isNaval !== b.isNaval) return;
       const dx = b.tx - a.tx, dy = b.ty - a.ty;
       const minD = a.radius + b.radius;
       const d2 = dx * dx + dy * dy;
@@ -649,7 +728,7 @@ function updateVictory(G, dt, callbacks) {
     if (!p.alive) continue;
     const hasCore =
       G.buildings.some(b => b.team === p.team && b.hp > 0 && !BUILDING_META[b.bType]?.isFarm && !BUILDING_META[b.bType]?.isWall) ||
-      G.units.some(u => u.team === p.team && u.hp > 0);
+      G.units.some(u => u.team === p.team && u.hp > 0 && !u.isSuperman);
     if (!hasCore) {
       p.alive = false;
       if (p.team > 0) callbacks.onToast?.(`💀 ${p.civInfo.short} (${TEAM_NAMES[p.team]}) đã bị tiêu diệt!`);

@@ -454,9 +454,12 @@ class DeCheApp {
       const sf = this._getSpriteFrame(gid, u.dir, af);
       if (sf) {
         const fl = u.hitFlash > 0 ? 1.85 : 1.0;
+        const r = u.isSuperman ? 1.38 : fl;
+        const g = u.isSuperman ? 1.24 : fl;
+        const b = u.isSuperman ? 0.72 : fl;
         list.push({
           sort: u.tx + u.ty + 0.25,
-          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: u.team, flipX: u.flipX, r: fl, g: fl, b: fl, a: 1,
+          frame: sf.frame, wx: pos.x, wy: pos.y + HALF_TH, team: u.team, flipX: u.flipX, r, g, b, a: 1,
         });
       }
     }
@@ -652,16 +655,32 @@ class DeCheApp {
       }
     }
 
-    // 4. Unit Selection Ellipses & HP Bars
+    // 4. Unit Selection Ellipses, Guardian Superman Aura & HP Bars
     for (let i = 0; i < G.units.length; i++) {
       const u = G.units[i];
       if (u.hp <= 0) continue;
       const sel = G.selected.has(u.id);
-      if (!sel && u.hp >= u.maxHp) continue;
+      if (!sel && !u.isSuperman && u.hp >= u.maxHp) continue;
       if (u.team !== 0 && !G.isAlly(0, u.team) && !G.isTileVisible(u.tx, u.ty)) continue;
 
       const pos = G.tileToIso(u.tx, u.ty);
       if (pos.x < vMinX || pos.x > vMaxX || pos.y < vMinY || pos.y > vMaxY) continue;
+
+      if (u.isSuperman) {
+        const pulse = 1 + Math.sin(G.time * 6) * 0.12;
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)';
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(pos.x, pos.y + HALF_TH, 21 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡', pos.x, pos.y - 30);
+        continue;
+      }
 
       if (sel) {
         ctx.strokeStyle = '#4ade80';

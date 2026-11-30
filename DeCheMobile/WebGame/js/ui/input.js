@@ -463,7 +463,7 @@ export class InputController {
 
     const military = [], vills = [];
     for (const u of G.units) {
-      if (u.team !== 0 || u.hp <= 0) continue;
+      if (u.team !== 0 || u.hp <= 0 || u.isSuperman) continue;
       const iso = G.tileToIso(u.tx, u.ty);
       const sp = this.worldToScreen(iso.x, iso.y - 12);
       if (sp.x >= x0 && sp.x <= x1 && sp.y >= y0 && sp.y <= y1) {
@@ -488,7 +488,7 @@ export class InputController {
     const out = [];
     for (const id of G.selected) {
       const e = G.entityById.get(id);
-      if (e && e.kind === 'unit' && e.team === 0 && e.hp > 0) out.push(e);
+      if (e && e.kind === 'unit' && e.team === 0 && e.hp > 0 && !e.isSuperman) out.push(e);
     }
     return out;
   }

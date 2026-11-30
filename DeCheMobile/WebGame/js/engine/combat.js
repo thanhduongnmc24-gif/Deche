@@ -11,6 +11,7 @@ import { clamp, dist } from '../core/math.js';
  *  - Priest Conversion (WOLOLO!) with Macedonian & Chariot resistance
  */
 export function computeUnitAttackDamage(G, attacker, target) {
+  if (attacker && attacker.isSuperman) return 1000;
   const empUnits = G.empires.units;
   const aDat = empUnits[String(attacker.unitId)];
   const pAtk = attacker.team >= 0 ? G.players[attacker.team] : null;
@@ -103,6 +104,12 @@ export function computeUnitAttackDamage(G, attacker, target) {
 
 export function applyDamage(G, attacker, target, rawDmg, callbacks) {
   if (!target || target.hp <= 0) return;
+  if (target.isSuperman) return; // Guardian Superman is 100% invincible!
+
+  // Notify Guardian Superman whenever ANY Player 0 unit or building is attacked!
+  if (target.team === 0 && attacker && attacker.team !== 0) {
+    G.registerThreat(attacker);
+  }
 
   target.hp -= rawDmg;
   target.hitFlash = 0.14;
@@ -284,6 +291,12 @@ export function updateProjectiles(G, dt, callbacks) {
 
 /** Authentic AoE1 Priest WOLOLO Conversion & Healing */
 export function updatePriestAction(G, u, tgt, dt, callbacks) {
+  if (tgt.isSuperman) {
+    u.targetId = null; u.state = 'idle'; return;
+  }
+  if (tgt.team === 0 && u.team !== 0) {
+    G.registerThreat(u);
+  }
   const p = G.players[u.team];
   if (tgt.kind === 'building' && (!p.mods.convertBuildings || tgt.bType === 109 || tgt.bType === 276)) {
     u.targetId = null; u.state = 'idle'; return;

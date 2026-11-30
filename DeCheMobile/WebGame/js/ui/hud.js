@@ -193,6 +193,17 @@ export class HUDController {
       haptic('light');
       if (this.app.input.boxSelectMode) this.showToast('🟩 Kéo ngón tay khoanh chọn quân!');
     });
+    document.getElementById('btnSuperman').addEventListener('click', () => {
+      const G = this.app.G;
+      if (!G) return;
+      const on = G.toggleSuperman();
+      this.app.sound.play(on ? 'age_up' : 'click', 0.6);
+      haptic(on ? 'success' : 'light');
+      this.showToast(on
+        ? '🦸 BẬT Siêu Nhân Bảo Vệ (Bất tử • Công 1000 • Tự bảo vệ lãnh thổ!)'
+        : '🦸 Đã TẮT Siêu Nhân Bảo Vệ');
+      this.refresh(true);
+    });
     document.getElementById('btnSpeed').addEventListener('click', () => {
       this.app.gameSpeed = this.app.gameSpeed === 1 ? 1.5 : this.app.gameSpeed === 1.5 ? 2.0 : 1.0;
       document.getElementById('btnSpeed').textContent = `${this.app.gameSpeed}x`;
@@ -262,7 +273,7 @@ export class HUDController {
   selectAllArmy() {
     const G = this.app.G;
     if (!G) return;
-    const army = G.units.filter(u => u.team === 0 && !u.isVill && !u.isFisher && u.hp > 0);
+    const army = G.units.filter(u => u.team === 0 && !u.isVill && !u.isFisher && !u.isSuperman && u.hp > 0);
     if (army.length === 0) { this.showToast('Chưa có quân chiến đấu!'); return; }
     G.selected.clear();
     let cx = 0, cy = 0;
@@ -420,7 +431,9 @@ export class HUDController {
     document.getElementById('rStone').textContent = Math.floor(p0.res.stone);
     document.getElementById('rPop').textContent = `${pop.cur}/${pop.cap}`;
     document.getElementById('rPop').style.color = pop.cur >= pop.cap ? '#f87171' : '#f8eed6';
-    document.getElementById('agePill').textContent = `${AGE_SHORT[p0.age]} • ${p0.civInfo.short}`;
+    document.getElementById('agePill').textContent = this.app.viewW < 780
+      ? `Đ${p0.age}`
+      : `Đ${p0.age} • ${p0.civInfo.short}`;
 
     const mm = Math.floor(G.time / 60), ss = Math.floor(G.time % 60);
     document.getElementById('clockTxt').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
@@ -430,9 +443,10 @@ export class HUDController {
     idleBadge.textContent = String(idleCnt);
     idleBadge.style.display = idleCnt > 0 ? 'inline-block' : 'none';
 
-    const armyCnt = G.units.filter(u => u.team === 0 && !u.isVill && !u.isFisher && u.hp > 0).length;
+    const armyCnt = G.units.filter(u => u.team === 0 && !u.isVill && !u.isFisher && !u.isSuperman && u.hp > 0).length;
     document.getElementById('armyBadge').textContent = String(armyCnt);
     document.getElementById('btnBox').classList.toggle('active', this.app.input.boxSelectMode);
+    document.getElementById('btnSuperman').classList.toggle('active', !!G.supermanEnabled);
 
     // Victory countdown banner (Wonder / Ruins / Artifacts)
     const vicBanner = document.getElementById('vicBanner');
@@ -479,6 +493,11 @@ export class HUDController {
       }
     } else if (selList.every(e => e.kind === 'unit')) {
       const hasVill = selList.some(u => u.isVill);
+      if (selList.length === 1 && first.isSuperman) {
+        document.getElementById('selName').textContent = '🦸 Siêu Nhân Bảo Vệ';
+        document.getElementById('selStats').textContent = 'Bất tử • Sát thương 1000 • Chỉ bảo vệ lãnh thổ';
+        return;
+      }
       if (selList.length === 1) {
         document.getElementById('selName').textContent = UNIT_NAMES_VI[first.unitId] || 'Quân';
         document.getElementById('selStats').textContent = `HP ${Math.ceil(first.hp)}/${first.maxHp}` +
