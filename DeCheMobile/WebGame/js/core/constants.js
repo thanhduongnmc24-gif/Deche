@@ -54,17 +54,34 @@ export const DAI_VIET_UNIT_NAMES = {
   76:  'Cấm Quân Thiết Đột',
   77:  'Cấm Quân Thiết Đột',
   282: 'Cấm Quân Thiết Đột (Tinh Nhuệ)',
-  347: 'Lính Ném Đá Văn Lang',
+  347: 'Lính Quẩy Đá Văn Lang',
+  93:  'Lính Giáo Đại Việt (Hoplite)',
+  94:  'Lính Giáo Đại Việt (Phalanx)',
+  291: 'Cấm Vệ Giáo (Centurion)',
   4:   'Xạ Thủ Nỏ Liên Châu',
   5:   'Xạ Thủ Nỏ Liên Châu (Cải Tiến)',
   6:   'Xạ Thủ Nỏ Liên Châu (Tinh Nhuệ)',
   41:  'Xe Nỏ Liên Châu (Cung R)',
-  46:  'Tượng Binh Đại Việt',
+  299: 'Ngựa Dò Đại Việt',
+  37:  'Kỵ Binh Đại Việt',
+  38:  'Kỵ Binh Giáp Lân',
+  40:  'Chiến Xa Đại Việt',
+  339: 'Chiến Xa Lưỡi Hái',
+  338: 'Kỵ Binh Tuần Tra',
+  46:  'Tượng Binh Đại Việt (Đời III)',
   345: 'Tượng Binh Bọc Giáp Đồng',
   25:  'Voi Bắn Nỏ Đại Việt',
   125: 'Thiền Sư / Đạo Sĩ',
+  35:  'Máy Bắn Đá Đại Việt',
+  36:  'Máy Bắn Đá Cải Tiến',
   11:  'Nỏ Thần Cổ Loa',
   279: 'Nỏ Thần Cổ Loa (Lửa)',
+  13:  'Thuyền Đánh Cá Đại Việt',
+  14:  'Thuyền Đánh Cá Lớn',
+  15:  'Thuyền Buôn Đại Việt',
+  16:  'Thuyền Buôn Lớn',
+  17:  'Thuyền Chở Quân Đại Việt',
+  18:  'Thuyền Chở Quân Lớn',
   19:  'Chiến Thuyền Mông Đồng',
   20:  'Chiến Thuyền Mông Đồng',
   21:  'Chiến Thuyền Mông Đồng (Đầu Rồng)',
@@ -76,7 +93,7 @@ export const DAI_VIET_UNIT_NAMES = {
 export const DAI_VIET_BUILDING_NAMES = {
   109: 'Nhà Chính / Điện Kính Thiên (BN)',
   70:  'Nhà Gỗ 3 Gian (BE)',
-  68:  'Chòi Thóc (BG)',
+  68:  'Chòi Thóc / Kho Lương (BG)',
   103: 'Xưởng Đúc Đồng (BS)',
   12:  'Trại Cấm Quân (BB)',
   87:  'Trường Bắn Nỏ (BA)',
@@ -85,44 +102,57 @@ export const DAI_VIET_BUILDING_NAMES = {
   50:  'Ruộng Lúa Nước (BF)',
   45:  'Bến Thuyền Mông Đồng (BD)',
   104: 'Chùa Một Cột (BP)',
-  82:  'Khuê Văn Các (BC)',
-  0:   'Văn Miếu (BY)',
-  49:  'Xưởng Nỏ Thần (BK)',
+  82:  'Văn Miếu Khuê Văn Các (BC)',
+  0:   'Học Viện Quân Sự (BY)',
+  49:  'Xưởng Pháo & Nỏ Thần (BK)',
   79:  'Chòi / Vọng Lâu (BT)',
   72:  'Lũy Tre / Thành Cổ Loa (BW)',
   276: 'Đoan Môn Thăng Long (Kỳ Quan)',
 };
 
-/** Resolve custom Dai Viet sprite key for any building (evolves across Ages I-IV & Tiers!) */
+/** Resolve custom Dai Viet sprite key for ANY building across Ages I-IV & Tiers (all 28 building sprites!) */
 export function getDaiVietBuildingSprite(bType, age = 1, towerTier = 1, wallTier = 1) {
   if (bType === 109) return age <= 1 ? 'dv_tc_1' : age === 2 ? 'dv_tc_2' : age === 3 ? 'dv_tc_3' : 'dv_tc_4';
-  if (bType === 70)  return age <= 1 ? 'dv_tc_1' : 'dv_house';
-  if (bType === 68)  return 'dv_granary';
+  if (bType === 70)  return age <= 1 ? 'dv_tc_1' : age <= 3 ? 'dv_house_3' : 'dv_house_4';
+  if (bType === 68)  return age <= 2 ? 'dv_granary_1' : 'dv_granary_3';
   if (bType === 103) return 'dv_storage';
   if (bType === 12)  return 'dv_barracks';
   if (bType === 87)  return 'dv_archery';
-  if (bType === 101) return 'dv_stable';
+  if (bType === 101) return age <= 3 ? 'dv_stable_3' : 'dv_stable_4';
   if (bType === 49)  return 'dv_siege';
+  if (bType === 0)   return 'dv_academy';
   if (bType === 84)  return 'dv_market';
+  if (bType === 50)  return 'dv_farm';
+  if (bType === 45)  return age <= 2 ? 'dv_dock_1' : 'dv_dock_3';
   if (bType === 104) return 'dv_temple';
-  if (bType === 82 || bType === 0) return 'dv_gov';
+  if (bType === 82)  return 'dv_gov';
   if (bType === 276) return 'dv_wonder';
   if (bType === 79)  return towerTier <= 1 ? 'dv_tower_1' : towerTier === 2 ? 'dv_tower_2' : 'dv_tower_3';
   if (bType === 72)  return wallTier <= 1 ? 'dv_wall_1' : wallTier === 2 ? 'dv_wall_2' : 'dv_wall_3';
-  return null; // Farm (50) & Dock (45) use authentic AoE1 sprites
+  return null;
 }
 
-/** Resolve custom Dai Viet sprite key for any unit */
+/** Resolve custom Dai Viet sprite key for ANY unit (all 19 unit & naval sprites!) */
 export function getDaiVietUnitSprite(unitId, entityId = 0) {
   if (unitId === 83) return (entityId % 2 === 0) ? 'dv_vill_m' : 'dv_vill_f';
-  if (unitId === 73 || unitId === 74 || unitId === 347) return 'dv_axeman';
-  if (unitId === 75 || unitId === 76 || unitId === 77 || unitId === 282 || unitId === 93 || unitId === 94 || unitId === 291) return 'dv_swordsman';
+  if (unitId === 73 || unitId === 74) return 'dv_axeman';
+  if (unitId === 347) return 'dv_slinger';
+  if (unitId === 75 || unitId === 76 || unitId === 77 || unitId === 282) return 'dv_swordsman';
+  if (unitId === 93 || unitId === 94 || unitId === 291) return 'dv_hoplite';
   if (unitId === 4 || unitId === 5 || unitId === 6) return 'dv_crossbow';
-  if (unitId === 46 || unitId === 345 || unitId === 25) return 'dv_elephant';
+  if (unitId === 299) return 'dv_scout';
+  if (unitId === 37 || unitId === 38 || unitId === 338) return 'dv_cavalry';
+  if (unitId === 46 || unitId === 25) return 'dv_ele_3';
+  if (unitId === 345) return 'dv_ele_4';
   if (unitId === 125) return 'dv_priest';
+  if (unitId === 35 || unitId === 36) return 'dv_catapult';
   if (unitId === 11 || unitId === 279) return 'dv_ballista';
-  if ([19, 20, 21, 250, 277, 360, 17, 18].includes(unitId)) return 'dv_ship';
-  return null; // Other standard AoE1 units (Scout, Chariot, Fishing boat, Catapult) use AoE1 SLP sprites
+  if (unitId === 13 || unitId === 14) return 'dv_fish_boat';
+  if (unitId === 15 || unitId === 16) return 'dv_trade_boat';
+  if (unitId === 17 || unitId === 18) return 'dv_transport';
+  if (unitId === 360) return 'dv_fire_galley';
+  if ([19, 20, 21, 250, 277].includes(unitId)) return 'dv_ship';
+  return null;
 }
 
 // Canonical building footprints (in tiles), pop bonus, age requirement, hot-code, Vietnamese name

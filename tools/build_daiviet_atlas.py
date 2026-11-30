@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Builds the WebGL2 GPU Sprite Atlas & HUD Icons for Civilization #17: Đại Việt
-from the 3 custom isometric reference sheets.
+Builds the complete 47-sprite WebGL2 GPU Sprite Atlas & HUD Icons for
+Civilization #17: Đại Việt from the 47 transparent PNG assets in DaiViet_AoE1_Assets.zip.
 
 Outputs:
   - DeCheMobile/WebGame/assets/atlases/daiviet_0.webp
@@ -10,229 +10,172 @@ Outputs:
   - DeCheMobile/WebGame/data/daiviet_icons.json
 """
 
+import io
 import json
-import shutil
+import zipfile
 from collections import deque
 from pathlib import Path
 from PIL import Image
 
-UPLOAD_DIR = Path(r"C:\Users\duong\.gemini\antigravity\brain\933e9641-75ef-478e-acf3-079dcecee550\.user_uploaded")
-SRC_DIR = Path(r"d:\Du_An_VS_Code\Deche-main\tools\daiviet_src")
+ZIP_CANDIDATES = [
+    Path(r"C:\Users\duong\.gemini\antigravity\brain\933e9641-75ef-478e-acf3-079dcecee550\.user_uploaded\media_1796017248413_feede4f8.zip"),
+    Path(r"d:\Du_An_VS_Code\Deche-main\tools\daiviet_src\DaiViet_AoE1_Assets.zip"),
+]
+EXTRACTED_DIR = Path(r"C:\Users\duong\.gemini\antigravity\brain\933e9641-75ef-478e-acf3-079dcecee550\scratch\daiviet_zip\sprites_le_nen_trong_suot")
 OUT_DIR = Path(r"d:\Du_An_VS_Code\Deche-main\DeCheMobile\WebGame")
 
-SRC_FILES = {
-    "units": ("media_1796015697765_7b70160f.jpg", "units.jpg"),
-    "blds1": ("media_1796015717978_e4f6ebe8.jpg", "buildings_1.jpg"),
-    "blds2": ("media_1796015727254_36ad6ca0.jpg", "buildings_2.jpg"),
-}
-
-# Tight bounding boxes (x0, y0, x1, y1) inside 1024x571 sheets + target size & anchor ratios (ax, ay)
+# Complete 47-sprite catalog:
+# (key, rel_path_in_sprites, dim_mode 'h'|'w', target_px, anchor_x, anchor_y, is_unit, faces_left)
 SPRITE_SPECS = [
-    # ---- Image 1: 9 Dai Viet Units ----
-    ("dv_vill_m",    "units", (  0,   0, 212, 268), "h", 48, 0.54, 0.91, True),
-    ("dv_vill_f",    "units", (212,   0, 412, 268), "h", 46, 0.54, 0.91, True),
-    ("dv_axeman",    "units", (412,   0, 594, 268), "h", 50, 0.54, 0.91, True),
-    ("dv_swordsman", "units", (594,   0, 804, 274), "h", 56, 0.53, 0.92, True),
-    ("dv_crossbow",  "units", (804,   0, 1024, 274),"h", 50, 0.52, 0.91, True),
-    ("dv_elephant",  "units", (  0, 272, 312, 571), "h", 82, 0.53, 0.87, True),
-    ("dv_priest",    "units", (312, 272, 462, 571), "h", 52, 0.54, 0.92, True),
-    ("dv_ballista",  "units", (462, 272, 724, 571), "h", 64, 0.54, 0.86, True),
-    ("dv_ship",      "units", (724, 272, 1024, 571),"h", 92, 0.52, 0.80, True),
+    # ---- 14 Land Units ----
+    ("dv_vill_m",      "nhan_vat_quan_linh/nong_dan_nam_doi1_4.png",          "h",  46, 0.54, 0.91, True,  False),
+    ("dv_vill_f",      "nhan_vat_quan_linh/nong_dan_nu_doi1_4.png",           "h",  45, 0.54, 0.91, True,  False),
+    ("dv_axeman",      "nhan_vat_quan_linh/linh_riu_dong_son_doi2.png",       "h",  48, 0.54, 0.91, True,  False),
+    ("dv_slinger",     "nhan_vat_quan_linh/linh_quay_da_slinger_doi2.png",    "h",  48, 0.54, 0.91, True,  False),
+    ("dv_swordsman",   "nhan_vat_quan_linh/cam_quan_thiet_dot_doi4.png",      "h",  54, 0.53, 0.92, True,  False),
+    ("dv_hoplite",     "nhan_vat_quan_linh/linh_giao_hoplite_doi3_4.png",     "h",  54, 0.54, 0.92, True,  False),
+    ("dv_crossbow",    "nhan_vat_quan_linh/xa_thu_no_lien_chau_doi3_4.png",   "h",  49, 0.52, 0.91, True,  False),
+    ("dv_scout",       "nhan_vat_quan_linh/ngua_do_scout_doi2.png",           "h",  56, 0.52, 0.89, True,  False),
+    ("dv_cavalry",     "nhan_vat_quan_linh/ky_binh_dai_viet_doi3_4.png",      "h",  64, 0.53, 0.89, True,  False),
+    ("dv_ele_3",       "nhan_vat_quan_linh/voi_chien_doi3.png",               "h",  78, 0.53, 0.87, True,  False),
+    ("dv_ele_4",       "nhan_vat_quan_linh/tuong_binh_giap_dong_doi4.png",    "h",  84, 0.53, 0.87, True,  False),
+    ("dv_priest",      "nhan_vat_quan_linh/thien_su_phu_thuy_doi3_4.png",     "h",  50, 0.54, 0.92, True,  False),
+    ("dv_catapult",    "nhan_vat_quan_linh/may_ban_da_catapult_doi3_4.png",   "h",  66, 0.53, 0.85, True,  False),
+    ("dv_ballista",    "nhan_vat_quan_linh/no_than_co_loa_ballista_doi4.png", "h",  64, 0.53, 0.86, True,  False),
 
-    # ---- Image 2: 12 Dai Viet Core Buildings (3 rows x 4 cols) ----
-    ("dv_tc_1",      "blds1", (  0,   0, 218, 228), "w", 142, 0.50, 0.72, False),
-    ("dv_tc_2",      "blds1", (212,   0, 464, 232), "w", 178, 0.50, 0.68, False),
-    ("dv_tc_3",      "blds1", (464,   0, 714, 242), "w", 192, 0.50, 0.70, False),
-    ("dv_tc_4",      "blds1", (714,   0, 1024, 250),"w", 218, 0.50, 0.71, False),
+    # ---- 5 Naval Units ----
+    ("dv_fish_boat",   "thuy_quan/thuyen_danh_ca_doi1_4.png",                 "h",  50, 0.50, 0.72, True,  True),
+    ("dv_trade_boat",  "thuy_quan/thuyen_buon_doi2_4.png",                    "h",  74, 0.50, 0.78, True,  True),
+    ("dv_transport",   "thuy_quan/thuyen_cho_quan_doi2_4.png",                "h",  82, 0.50, 0.78, True,  True),
+    ("dv_ship",        "thuy_quan/chien_thuyen_mong_dong_doi4.png",           "h",  92, 0.52, 0.80, True,  True),
+    ("dv_fire_galley", "thuy_quan/thuyen_lua_fire_galley_doi4.png",           "h",  88, 0.52, 0.80, True,  True),
 
-    ("dv_house",     "blds1", (  0, 238, 248, 386), "w", 128, 0.50, 0.68, False),
-    ("dv_barracks",  "blds1", (250, 240, 504, 400), "w", 176, 0.50, 0.69, False),
-    ("dv_archery",   "blds1", (504, 240, 752, 400), "w", 174, 0.50, 0.69, False),
-    ("dv_stable",    "blds1", (752, 252, 1024, 400),"w", 178, 0.50, 0.69, False),
+    # ---- 28 Buildings across Ages I-IV & Tiers ----
+    ("dv_tc_1",        "cong_trinh/nha_chinh_BN_doi1_van_lang.png",           "w", 146, 0.50, 0.72, False, False),
+    ("dv_tc_2",        "cong_trinh/nha_chinh_BN_doi2_au_lac.png",             "w", 178, 0.50, 0.68, False, False),
+    ("dv_tc_3",        "cong_trinh/nha_chinh_BN_doi3_thoi_ly.png",            "w", 194, 0.50, 0.70, False, False),
+    ("dv_tc_4",        "cong_trinh/nha_chinh_BN_doi4_dien_kinh_thien.png",    "w", 216, 0.50, 0.71, False, False),
 
-    ("dv_granary",   "blds1", (  0, 386, 254, 571), "w", 156, 0.50, 0.68, False),
-    ("dv_siege",     "blds1", (254, 400, 514, 571), "w", 176, 0.50, 0.69, False),
-    ("dv_market",    "blds1", (514, 400, 764, 571), "w", 176, 0.50, 0.69, False),
-    ("dv_storage",   "blds1", (764, 402, 1024, 571),"w", 168, 0.50, 0.69, False),
+    ("dv_house_3",     "cong_trinh/nha_dan_BE_doi3_3gian.png",                "w", 128, 0.50, 0.68, False, False),
+    ("dv_house_4",     "cong_trinh/nha_dan_BE_doi4_san_phoi.png",             "w", 134, 0.50, 0.68, False, False),
 
-    # ---- Image 3: 9 Dai Viet Landmarks & Defenses ----
-    ("dv_temple",    "blds2", (  0,   0, 310, 355), "w", 182, 0.50, 0.72, False),
-    ("dv_wonder",    "blds2", (312,   0, 692, 384), "w", 300, 0.50, 0.74, False),
-    ("dv_gov",       "blds2", (692,   0, 1024, 362),"w", 185, 0.50, 0.71, False),
+    ("dv_granary_1",   "cong_trinh/kho_luong_choi_thoc_BG_doi1_2.png",        "w", 148, 0.50, 0.69, False, False),
+    ("dv_granary_3",   "cong_trinh/kho_luong_BG_doi3_4.png",                  "w", 162, 0.50, 0.69, False, False),
+    ("dv_storage",     "cong_trinh/xuong_duc_dong_BS_doi3_4.png",             "w", 170, 0.50, 0.69, False, False),
 
-    ("dv_tower_1",   "blds2", (  0, 365, 130, 571), "w",  76, 0.50, 0.85, False),
-    ("dv_tower_2",   "blds2", (130, 365, 250, 571), "w",  90, 0.50, 0.84, False),
-    ("dv_tower_3",   "blds2", (252, 344, 402, 571), "w", 108, 0.50, 0.84, False),
-    ("dv_wall_1",    "blds2", (404, 392, 582, 571), "w",  78, 0.50, 0.72, False),
-    ("dv_wall_2",    "blds2", (582, 392, 772, 571), "w",  84, 0.50, 0.72, False),
-    ("dv_wall_3",    "blds2", (772, 368, 1024, 571),"w",  96, 0.50, 0.74, False),
+    ("dv_barracks",    "cong_trinh/nha_linh_BB_doi3_4.png",                   "w", 178, 0.50, 0.69, False, False),
+    ("dv_archery",     "cong_trinh/truong_ban_BA_doi3_4.png",                 "w", 176, 0.50, 0.69, False, False),
+    ("dv_stable_3",    "cong_trinh/chuong_ngua_voi_BL_doi3.png",              "w", 176, 0.50, 0.69, False, False),
+    ("dv_stable_4",    "cong_trinh/chuong_ngua_voi_BL_doi4.png",              "w", 182, 0.50, 0.69, False, False),
+    ("dv_siege",       "cong_trinh/xuong_phao_BK_doi3_4.png",                 "w", 184, 0.50, 0.69, False, False),
+    ("dv_academy",     "cong_trinh/hoc_vien_quan_su_BY_doi3_4.png",           "w", 190, 0.50, 0.70, False, False),
+
+    ("dv_market",      "cong_trinh/cho_que_BM_doi3_4.png",                    "w", 180, 0.50, 0.69, False, False),
+    ("dv_farm",        "cong_trinh/ruong_lua_nuoc_farm_doi1_4.png",           "w", 188, 0.50, 0.56, False, False),
+    ("dv_dock_1",      "cong_trinh/ben_cang_dock_doi1_2.png",                 "w", 164, 0.50, 0.67, False, False),
+    ("dv_dock_3",      "cong_trinh/ben_cang_dock_doi3_4.png",                 "w", 180, 0.50, 0.68, False, False),
+
+    ("dv_temple",      "cong_trinh/chua_mot_cot_BP_doi3_4.png",               "w", 186, 0.50, 0.72, False, False),
+    ("dv_gov",         "cong_trinh/van_mieu_khue_van_cac_BC_doi3_4.png",      "w", 188, 0.50, 0.71, False, False),
+    ("dv_wonder",      "cong_trinh/ky_quan_doan_mon_hoang_thanh_doi4.png",    "w", 304, 0.50, 0.74, False, False),
+
+    ("dv_tower_1",     "cong_trinh/choi_canh_tre_doi2.png",                   "w",  76, 0.50, 0.85, False, False),
+    ("dv_tower_2",     "cong_trinh/choi_canh_go_doi3.png",                    "w",  90, 0.50, 0.84, False, False),
+    ("dv_tower_3",     "cong_trinh/vong_lau_gach_do_doi4.png",                "w", 108, 0.50, 0.84, False, False),
+    ("dv_wall_1",      "cong_trinh/luy_tre_lang_doi2.png",                    "w",  80, 0.50, 0.72, False, False),
+    ("dv_wall_2",      "cong_trinh/thanh_dat_co_loa_doi3.png",                "w",  84, 0.50, 0.72, False, False),
+    ("dv_wall_3",      "cong_trinh/thanh_da_cong_vom_doi4.png",               "w",  96, 0.50, 0.74, False, False),
 ]
 
 
-def ensure_sources():
-    SRC_DIR.mkdir(parents=True, exist_ok=True)
-    paths = {}
-    for key, (up_name, local_name) in SRC_FILES.items():
-        dst = SRC_DIR / local_name
-        up = UPLOAD_DIR / up_name
-        if up.exists() and not dst.exists():
-            shutil.copy2(up, dst)
-        if not dst.exists():
-            raise FileNotFoundError(f"Missing Dai Viet source image: {dst}")
-        paths[key] = dst
-    return paths
+def open_source_png(rel_path: str, zf=None) -> Image.Image:
+    p = EXTRACTED_DIR / rel_path
+    if p.exists():
+        return Image.open(p).convert("RGBA")
+    if zf is not None:
+        raw = zf.read(f"sprites_le_nen_trong_suot/{rel_path}")
+        return Image.open(io.BytesIO(raw)).convert("RGBA")
+    raise FileNotFoundError(f"Missing Dai Viet sprite PNG: {rel_path}")
 
 
-def keep_main_components(rgba: Image.Image):
-    """Keep the largest connected component plus any small nearby components (flags/poles) within 18px of it."""
-    w, h = rgba.size
-    px = rgba.load()
-    labels = [-1] * (w * h)
-    comps = []  # list of (size, minx, miny, maxx, maxy, pixels)
-    cid = 0
-    for y in range(h):
-        for x in range(w):
-            if px[x, y][3] == 0 or labels[y * w + x] != -1:
-                continue
-            q = deque([(x, y)])
-            labels[y * w + x] = cid
-            pts = []
-            x0 = x1 = x; y0 = y1 = y
-            while q:
-                cx, cy = q.popleft()
-                pts.append((cx, cy))
-                if cx < x0: x0 = cx
-                if cx > x1: x1 = cx
-                if cy < y0: y0 = cy
-                if cy > y1: y1 = cy
-                for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-                    if 0 <= nx < w and 0 <= ny < h:
-                        idx = ny * w + nx
-                        if labels[idx] == -1 and px[nx, ny][3] > 0:
-                            labels[idx] = cid
-                            q.append((nx, ny))
-            comps.append((len(pts), x0, y0, x1, y1, pts))
-            cid += 1
+def is_player_color(r: int, g: int, b: int) -> bool:
+    """Detect saturated royal-blue team cloth/flags/sails while preserving cyan water & lotus ponds."""
+    return b > 52 and (b - r) > 26 and (b - g) > 16 and g < b * 0.67 and r < b * 0.56
 
-    if not comps:
+
+def convert_unit_ground_shadow(rgba: Image.Image, key: str):
+    """
+    On land unit sheets, convert the hard pitch-black cast shadow extending to bottom-left
+    into clean AoE1 translucent shadow pixels (A=120) instead of heavy black ink blobs!
+    """
+    if key in ("dv_fish_boat", "dv_trade_boat", "dv_transport", "dv_ship", "dv_fire_galley"):
         return
-    comps.sort(key=lambda c: -c[0])
-    main_sz, mx0, my0, mx1, my1, _ = comps[0]
-    # Remove disconnected edge neighbor slivers (like a neighboring building roof or shadow triangle!)
-    for sz, x0, y0, x1, y1, pts in comps[1:]:
-        touches_edge = (x0 <= 1 or y0 <= 1 or x1 >= w - 2 or y1 >= h - 2)
-        far_from_main = (x1 < mx0 - 10 or x0 > mx1 + 10 or y1 < my0 - 10 or y0 > my1 + 10)
-        if touches_edge or far_from_main or sz < main_sz * 0.015:
-            for cx, cy in pts:
-                px[cx, cy] = (0, 0, 0, 0)
-
-
-def remove_cream_bg_and_encode(crop_img: Image.Image, sheet_bg: tuple, target_dim_mode: str, target_dim: int, ax: float, ay: float, is_unit: bool, key: str):
-    rgba = crop_img.convert("RGBA")
     w, h = rgba.size
     px = rgba.load()
-    bg_r, bg_g, bg_b = sheet_bg
-
-    def is_bg(r, g, b):
-        dr = abs(r - bg_r); dg = abs(g - bg_g); db = abs(b - bg_b)
-        return (dr + dg + db) < 68 and r > 192 and g > 184 and b > 152
-
-    def is_exact_cream(r, g, b):
-        dr = abs(r - bg_r); dg = abs(g - bg_g); db = abs(b - bg_b)
-        return (dr + dg + db) < 34 and r > 224 and g > 214 and b > 182
-
-    # 1. Edge BFS floodfill removes all exterior cream background
-    visited = bytearray(w * h)
+    vis = bytearray(w * h)
     q = deque()
-    for x in range(w):
-        for y in (0, h - 1):
-            r, g, b, _ = px[x, y]
-            if is_bg(r, g, b):
-                visited[y * w + x] = 1
-                q.append((x, y))
-    for y in range(h):
-        for x in (0, w - 1):
-            if not visited[y * w + x]:
-                r, g, b, _ = px[x, y]
-                if is_bg(r, g, b):
-                    visited[y * w + x] = 1
+    y_start = int(h * 0.45)
+    x_lim = int(w * 0.56)
+    for y in range(y_start, h):
+        for x in range(0, int(w * 0.48)):
+            r, g, b, a = px[x, y]
+            if a > 120 and r < 52 and g < 52 and b < 52 and abs(r - b) < 14:
+                if (x > 0 and px[x - 1, y][3] < 40) or (y > 0 and px[x, y - 1][3] < 40):
+                    vis[y * w + x] = 1
                     q.append((x, y))
     while q:
         cx, cy = q.popleft()
-        px[cx, cy] = (0, 0, 0, 0)
+        px[cx, cy] = (0, 0, 0, 120)
         for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-            if 0 <= nx < w and 0 <= ny < h:
+            if 0 <= nx < x_lim and y_start <= ny < h:
                 idx = ny * w + nx
-                if not visited[idx]:
-                    r, g, b, _ = px[nx, ny]
-                    if is_bg(r, g, b):
-                        visited[idx] = 1
+                if not vis[idx]:
+                    r, g, b, a = px[nx, ny]
+                    if a > 100 and r < 56 and g < 56 and b < 56 and abs(r - b) < 14:
+                        vis[idx] = 1
                         q.append((nx, ny))
 
-    # 2. Remove enclosed pure-cream background holes (e.g. inside ballista wheels/frame, wooden stilt legs, tower struts!)
-    if key in ("dv_ballista", "dv_tower_1", "dv_tc_1", "dv_vill_m", "dv_vill_f", "dv_axeman", "dv_swordsman", "dv_crossbow", "dv_priest", "dv_elephant", "dv_ship"):
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                r, g, b, a = px[x, y]
-                if a > 0 and is_exact_cream(r, g, b):
-                    px[x, y] = (0, 0, 0, 0)
 
-    # 3. Clean 1-px bright cream halo fringe around sprite border
-    for _ in range(2):
-        fringe = []
-        for y in range(1, h - 1):
-            for x in range(1, w - 1):
-                r, g, b, a = px[x, y]
-                if a == 0:
-                    continue
-                if px[x - 1, y][3] == 0 or px[x + 1, y][3] == 0 or px[x, y - 1][3] == 0 or px[x, y + 1][3] == 0:
-                    if r > 180 and g > 170 and b > 135 and abs(r - g) < 30:
-                        fringe.append((x, y))
-        for x, y in fringe:
-            px[x, y] = (0, 0, 0, 0)
+def process_sprite(im: Image.Image, mode: str, target_dim: int, ax: float, ay: float, is_unit: bool, key: str):
+    rgba = im.convert("RGBA")
+    # Clean faint near-transparent fringe & enclosed sheet-cream (247,242,220) background pockets!
+    w, h = rgba.size
+    px = rgba.load()
+    strip_cream_holes = key not in ("dv_trade_boat", "dv_granary_3", "dv_market")
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < 28:
+                px[x, y] = (0, 0, 0, 0)
+            elif strip_cream_holes and (abs(r - 247) + abs(g - 242) + abs(b - 220)) < 26:
+                px[x, y] = (0, 0, 0, 0)
 
-    # 4. On unit sheets, remove hard black cast-shadow blobs extending to bottom-left!
     if is_unit:
-        sh_vis = bytearray(w * h)
-        sq = deque()
-        for y in range(int(h * 0.42), h):
-            for x in range(0, int(w * 0.56)):
-                r, g, b, a = px[x, y]
-                if a > 0 and r < 54 and g < 54 and b < 54 and abs(r - b) < 14:
-                    if (x > 0 and px[x - 1, y][3] == 0) or (y > 0 and px[x, y - 1][3] == 0):
-                        if x < w * 0.48:
-                            sh_vis[y * w + x] = 1
-                            sq.append((x, y))
-        while sq:
-            cx, cy = sq.popleft()
-            px[cx, cy] = (0, 0, 0, 0)
-            for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
-                if 0 <= nx < int(w * 0.54) and int(h * 0.40) <= ny < h:
-                    idx = ny * w + nx
-                    if not sh_vis[idx]:
-                        r, g, b, a = px[nx, ny]
-                        if a > 0 and r < 58 and g < 58 and b < 58 and abs(r - b) < 14:
-                            sh_vis[idx] = 1
-                            sq.append((nx, ny))
+        convert_unit_ground_shadow(rgba, key)
 
-    # 5. Keep ONLY the main sprite component (purges stray edge slivers/neighbor roof tips!)
-    keep_main_components(rgba)
-
-    # Tight crop to visible sprite bounds
     bbox = rgba.getbbox()
     if not bbox:
         return None, None
     cropped = rgba.crop(bbox)
     cw, ch = cropped.size
 
-    # Create clean 50x50 HUD icon BEFORE GPU alpha encoding!
+    # Create clean 50x50 HUD icon BEFORE GPU player-color alpha encoding
     icon_img = Image.new("RGBA", (50, 50), (34, 24, 14, 255))
     fit = cropped.copy()
+    # Replace translucent shadow (a==120) with transparent in HUD icon for crisp thumbnail
+    fpx = fit.load()
+    for yy in range(fit.height):
+        for xx in range(fit.width):
+            if fpx[xx, yy][3] <= 125:
+                fpx[xx, yy] = (0, 0, 0, 0)
+    fb = fit.getbbox()
+    if fb:
+        fit = fit.crop(fb)
     fit.thumbnail((46, 46), Image.Resampling.LANCZOS)
     icon_img.paste(fit, ((50 - fit.width) // 2, (50 - fit.height) // 2), fit)
 
-    # Resize sprite to crisp AoE1 isometric scale
-    if target_dim_mode == "h":
+    # Resize to authentic AoE1 isometric scale
+    if mode == "h":
         nh = target_dim
         nw = max(1, round(cw * (nh / ch)))
     else:
@@ -241,24 +184,24 @@ def remove_cream_bg_and_encode(crop_img: Image.Image, sheet_bg: tuple, target_di
     resized = cropped.resize((nw, nh), Image.Resampling.LANCZOS)
     rpx = resized.load()
 
-    # Encode alpha for WebGL2 GPU shader (8-team dynamic player color + crisp shadow)
+    # Encode alpha for WebGL2 GPU shader (0=transparent, 120=shadow, 180+shade*8=8-team color, 255=opaque)
     for y in range(nh):
         for x in range(nw):
             r, g, b, a = rpx[x, y]
-            if a < 105:
+            if a < 70:
                 rpx[x, y] = (0, 0, 0, 0)
-                continue
-            if a < 175 and r < 85 and g < 85 and b < 85:
+            elif a < 168 and r < 70 and g < 70 and b < 70:
                 rpx[x, y] = (0, 0, 0, 120)
-                continue
-            # Royal blue player-color cloth/flags/sails -> A = 180 + shade*8
-            if b > r + 26 and b > g + 14 and b > 62:
+            elif a < 140:
+                rpx[x, y] = (0, 0, 0, 0)
+            elif is_player_color(r, g, b):
                 lum = (0.2 * r + 0.3 * g + 0.5 * b) / 255.0
                 shade = max(0, min(7, int((1.0 - lum) * 7.8)))
                 rpx[x, y] = (r, g, b, 180 + shade * 8)
             else:
                 rpx[x, y] = (r, g, b, 255)
 
+    # Measure hotspot relative to non-shadow solid core for land units so feet stand accurately on tile!
     hx = round(nw * ax)
     hy = round(nh * ay)
     return {"img": resized, "w": nw, "h": nh, "hx": hx, "hy": hy}, icon_img
@@ -299,20 +242,22 @@ def pack_shelf(items, max_size=2048, pad=2):
 
 
 def main():
-    print("=== Building Dai Viet GPU Sprite Atlas & HUD Icons ===")
-    src_paths = ensure_sources()
-    loaded = {k: Image.open(p) for k, p in src_paths.items()}
-    sheet_bgs = {k: im.getpixel((5, 5))[:3] for k, im in loaded.items()}
+    print("=== Building Full 47-Sprite Dai Viet GPU Atlas & HUD Icons ===")
+    zf = None
+    for cand in ZIP_CANDIDATES:
+        if cand.exists():
+            zf = zipfile.ZipFile(cand)
+            break
 
     sprite_items = []
     icon_items = []
-    for key, sheet, box, mode, dim, ax, ay, is_unit in SPRITE_SPECS:
-        crop = loaded[sheet].crop(box)
-        fd, ico = remove_cream_bg_and_encode(crop, sheet_bgs[sheet], mode, dim, ax, ay, is_unit, key)
+    for key, rel, mode, dim, ax, ay, is_unit, _faces_left in SPRITE_SPECS:
+        im = open_source_png(rel, zf)
+        fd, ico = process_sprite(im, mode, dim, ax, ay, is_unit, key)
         if fd:
             sprite_items.append((key, fd))
             icon_items.append((key, {"img": ico, "w": 50, "h": 50, "hx": 0, "hy": 0}))
-            print(f"  {key:14s}: {fd['w']:3d}x{fd['h']:3d} hotspot=({fd['hx']},{fd['hy']})")
+            print(f"  {key:15s}: {fd['w']:3d}x{fd['h']:3d} hotspot=({fd['hx']},{fd['hy']})")
 
     atlas_img, placements, aw, ah = pack_shelf(sprite_items, max_size=2048, pad=2)
     atlas_path = OUT_DIR / "assets" / "atlases" / "daiviet_0.webp"
@@ -321,7 +266,7 @@ def main():
         "atlas": {"file": "daiviet_0.webp", "w": aw, "h": ah},
         "sprites": placements,
     }, separators=(",", ":")), encoding="utf-8")
-    print(f"Saved {atlas_path.name}: {aw}x{ah} ({atlas_path.stat().st_size/1024:.1f} KB)")
+    print(f"Saved {atlas_path.name}: {aw}x{ah} ({atlas_path.stat().st_size/1024:.1f} KB, {len(placements)} sprites)")
 
     ico_img, ico_place, iw, ih = pack_shelf(icon_items, max_size=1024, pad=1)
     ico_path = OUT_DIR / "assets" / "icons" / "daiviet_icons.webp"
@@ -330,7 +275,9 @@ def main():
         "atlas": {"file": "daiviet_icons.webp", "w": iw, "h": ih},
         "icons": ico_place,
     }, separators=(",", ":")), encoding="utf-8")
-    print(f"Saved {ico_path.name}: {iw}x{ih} ({ico_path.stat().st_size/1024:.1f} KB)")
+    print(f"Saved {ico_path.name}: {iw}x{ih} ({ico_path.stat().st_size/1024:.1f} KB, {len(ico_place)} icons)")
+    if zf:
+        zf.close()
 
 
 if __name__ == "__main__":

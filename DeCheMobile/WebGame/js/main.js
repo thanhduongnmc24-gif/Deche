@@ -506,8 +506,12 @@ class DeCheApp {
         : null;
       const dvFrame = dvKey ? dvSprites[dvKey] : null;
       if (dvFrame) {
-        // Dai Viet ship faces SW (left) natively; all other Dai Viet units face SE (right) natively
-        const dvFlipX = dvKey === 'dv_ship' ? u.flipX : !u.flipX;
+        // Boats, Scout, Cavalry, and Age III War Elephant face SW (left) natively; others face SE (right)
+        const isDvBoat = dvKey === 'dv_ship' || dvKey === 'dv_fire_galley' || dvKey === 'dv_fish_boat' || dvKey === 'dv_trade_boat' || dvKey === 'dv_transport';
+        const isDvEle = dvKey === 'dv_ele_3' || dvKey === 'dv_ele_4';
+        const isDvSiege = dvKey === 'dv_ballista' || dvKey === 'dv_catapult';
+        const facesLeft = isDvBoat || dvKey === 'dv_scout' || dvKey === 'dv_cavalry' || dvKey === 'dv_ele_3';
+        const dvFlipX = facesLeft ? u.flipX : !u.flipX;
         const faceSign = u.flipX ? 1 : -1; // +1 facing right on screen, -1 facing left
         let sx = 1, sy = 1, rot = 0, offX = 0, offY = 0;
 
@@ -590,14 +594,14 @@ class DeCheApp {
           rot = pulse * 0.07;
         } else if (u.atkAnim > 0) {
           const swing = Math.sin(u.atkAnim * Math.PI);
-          if (dvKey === 'dv_elephant') {
+          if (isDvEle) {
             rot = -swing * 0.14 * faceSign;
             offX = swing * 3.5 * faceSign;
             offY = -swing * 2.5;
-          } else if (dvKey === 'dv_ballista' || dvKey === 'dv_crossbow') {
+          } else if (isDvSiege || dvKey === 'dv_crossbow') {
             offX = -swing * 2.5 * faceSign;
             sx = 1 - swing * 0.05;
-          } else if (dvKey === 'dv_ship') {
+          } else if (isDvBoat) {
             rot = Math.sin(G.time * 4 + u.id) * 0.05;
             offX = -swing * 2 * faceSign;
           } else {
@@ -606,21 +610,21 @@ class DeCheApp {
             sy = 1 - swing * 0.06;
           }
         } else if (isMoving || u.workAction === 'return') {
-          if (dvKey === 'dv_ship') {
+          if (isDvBoat) {
             rot = Math.sin(G.time * 3.2 + u.id) * 0.045;
             offY = Math.sin(G.time * 2.4 + u.id) * 1.4;
-          } else if (dvKey === 'dv_elephant') {
+          } else if (isDvEle) {
             const st = Math.sin(u.animTime * 0.75);
             rot = st * 0.04;
             offY = -Math.abs(st) * 2.0;
-          } else if (dvKey === 'dv_ballista') {
+          } else if (isDvSiege) {
             offY = -Math.abs(Math.sin(u.animTime * 0.9)) * 1.1;
           } else {
             const st = Math.sin(u.animTime * 0.95);
             rot = st * 0.075;
             offY = -Math.abs(st) * 3.0;
           }
-        } else if (dvKey === 'dv_ship') {
+        } else if (isDvBoat) {
           offY = Math.sin(G.time * 2.0 + u.id) * 1.2;
         }
 
