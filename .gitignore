@@ -1,0 +1,13 @@
+# Build outputs & Xcode
+build/
+*.xcodeproj/
+*.xcworkspace/
+*.xcarchive/
+*.ipa
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
